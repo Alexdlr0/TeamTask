@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 490" width="1240" height="490">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#123b63" stroke-width="1"/></pattern>
+    <marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker>
+    <style>
+      text{font-family:"Segoe UI",Arial,Helvetica,sans-serif}
+      .ttl{font-size:26px;font-weight:700;fill:#ffffff}
+      .ll{fill:#35d4e6}
+      .lc{fill:#0c2e52;fill-opacity:.85;stroke:#35d4e6;stroke-width:2}
+      .lt{font-size:19px;font-weight:700;fill:#06223d;text-anchor:middle}
+      .n{fill:#0b3a63;stroke:#35d4e6;stroke-width:2}
+      .t{font-size:14px;fill:#ffffff;text-anchor:middle}
+      .dt{font-size:12px;fill:#ffffff;text-anchor:middle}
+      .g{font-size:13px;fill:#9eeaf3;font-weight:600}
+      .a{fill:none;stroke:#ffffff;stroke-width:2;marker-end:url(#ah)}
+      .st{fill:#ffffff}
+      .fo{fill:none;stroke:#ffffff;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1240" height="490" fill="#0a2440"/><rect width="1240" height="490" fill="url(#grid)"/>
+  <text class="ttl" x="20" y="38">Diagrama de actividades · CU-05 Crear tarea</text>
+  <rect x="20" y="50" width="120" height="4" fill="#35d4e6"/>
+  <g transform="translate(20,70)">
+    <rect class="lc" x="150" y="0" width="1050" height="180"/><rect class="ll" x="0" y="0" width="150" height="180"/>
+    <rect class="lc" x="150" y="180" width="1050" height="220"/><rect class="ll" x="0" y="180" width="150" height="220"/>
+    <text class="lt" x="75" y="84">Líder de</text><text class="lt" x="75" y="108">equipo</text>
+    <text class="lt" x="75" y="297">Sistema</text>
+
+    <circle class="st" cx="190" cy="90" r="11"/>
+    <path class="a" d="M201 90H225"/>
+    <rect class="n" x="225" y="60" width="150" height="60" rx="14"/>
+    <text class="t"><tspan x="300" y="86">Seleccionar</tspan><tspan x="300" y="103">nueva tarea</tspan></text>
+    <path class="a" d="M375 90H410"/>
+    <rect class="n" x="410" y="50" width="200" height="80" rx="14"/>
+    <text class="t"><tspan x="510" y="78">Capturar nombre,</tspan><tspan x="510" y="95">descripción, prioridad,</tspan><tspan x="510" y="112">complejidad y fecha límite</tspan></text>
+    <path class="a" d="M510 130V240"/>
+
+    <rect class="n" x="440" y="240" width="140" height="60" rx="14"/>
+    <text class="t"><tspan x="510" y="266">Validar</tspan><tspan x="510" y="283">información</tspan></text>
+    <path class="a" d="M580 270H616"/>
+    <polygon class="n" points="660,226 704,270 660,314 616,270"/>
+    <text class="dt"><tspan x="660" y="266">¿Datos</tspan><tspan x="660" y="280">válidos?</tspan></text>
+
+    <path class="a" d="M660 314V345H450"/><text class="g" x="668" y="336">[No]</text>
+    <rect class="n" x="300" y="320" width="150" height="50" rx="14"/>
+    <text class="t"><tspan x="375" y="341">Mostrar campos</tspan><tspan x="375" y="358">inválidos</tspan></text>
+    <path class="a" d="M375 320V150H450V130"/><text class="g" x="383" y="172">corregir datos</text>
+
+    <path class="a" d="M704 270H750"/><text class="g" x="710" y="260">[Sí]</text>
+    <rect class="n" x="750" y="240" width="160" height="60" rx="14"/>
+    <text class="t"><tspan x="830" y="266">Crear tarea en</tspan><tspan x="830" y="283">estado pendiente</tspan></text>
+    <path class="a" d="M910 270H945"/>
+    <rect class="n" x="945" y="240" width="160" height="60" rx="14"/>
+    <text class="t"><tspan x="1025" y="266">Registrar acción</tspan><tspan x="1025" y="283">en el historial</tspan></text>
+    <path class="a" d="M1025 240V120"/>
+
+    <rect class="n" x="945" y="60" width="160" height="60" rx="14"/>
+    <text class="t"><tspan x="1025" y="86">Ver tarea creada</tspan><tspan x="1025" y="103">(lista para asignar)</tspan></text>
+    <path class="a" d="M1105 90H1146"/>
+    <circle class="fo" cx="1160" cy="90" r="13"/><circle class="st" cx="1160" cy="90" r="7"/>
+  </g>
+</svg>
