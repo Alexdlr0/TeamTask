@@ -63,17 +63,9 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      # Mismo script que ejecuta el contenedor de producción al arrancar.
       - name: Preparar tablas de MySQL
-        run: |
-          for file in \
-            db/createUsersTable.sql \
-            db/createProjectsAndMembersTables.sql \
-            db/createTasksTable.sql \
-            db/createHistoryTable.sql; do
-            echo "Cargando $file"
-            sed -E '/^[[:space:]]*USE[[:space:]]+/Id' "$file" | mysql \
-              -h 127.0.0.1 -u "$DB_USER" -p"$DB_PASSWORD" "$DB_NAME"
-          done
+        run: node scripts/initSchema.js
 
       - name: Ejecutar pruebas de integracion
         run: npm test -- --coverage
