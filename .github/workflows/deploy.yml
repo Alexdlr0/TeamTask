@@ -63,9 +63,8 @@ jobs:
       - name: Instalar Railway CLI
         run: npm install --global @railway/cli
 
-      # Sube Project-TT a Railway, que construye el Dockerfile, aplica el
-      # esquema (preDeployCommand) y cambia de versión sólo si /api/health
-      # responde (railway.json).
+      # Sube Project-TT a Railway, que construye el Dockerfile; al arrancar,
+      # el contenedor aplica el esquema (scripts/initSchema.js).
       - name: Desplegar TeamTask
         working-directory: Project-TT
         run: railway up --ci --service "$RAILWAY_SERVICE"

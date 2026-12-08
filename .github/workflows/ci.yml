@@ -63,7 +63,7 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      # Mismo script que usa el despliegue en Railway (preDeployCommand).
+      # Mismo script que ejecuta el contenedor de producción al arrancar.
       - name: Preparar tablas de MySQL
         run: node scripts/initSchema.js
 

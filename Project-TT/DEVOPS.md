@@ -199,11 +199,11 @@ el CI termina con éxito en `main` (también puede ejecutarse a mano desde
 `main` en la pestaña Actions):
 
 1. Sube `Project-TT` a Railway con `railway up`.
-2. Railway construye la imagen de producción y, antes de cambiar de
-   versión, ejecuta `node scripts/initSchema.js` (`preDeployCommand` en
-   `railway.json`), que crea las tablas que falten sin tocar los datos.
-3. Railway sólo activa la nueva versión si `/api/health` responde.
-4. El workflow vuelve a comprobar `/api/health` en la URL pública.
+2. Railway construye la imagen de producción del `Dockerfile`.
+3. Al arrancar, el contenedor ejecuta `node scripts/initSchema.js`, que
+   crea las tablas que falten sin tocar los datos, y luego inicia el
+   servidor.
+4. El workflow comprueba `/api/health` en la URL pública.
 
 ### Configuración inicial (una sola vez)
 

@@ -15,7 +15,7 @@ TeamTask es una aplicación web para gestionar proyectos en equipo: un líder cr
 - Frontend: HTML, CSS y JavaScript servidos por el mismo backend (`Project-TT/frontend`).
 - Infraestructura: Railway (producción), Docker Compose y Caddy (local o servidor propio) y GitHub Actions (CI/CD).
 
-Aplicación desplegada: **https://PENDIENTE.up.railway.app** (Railway; ver [DEVOPS.md](Project-TT/DEVOPS.md#despliegue-continuo-cd-en-railway)).
+Aplicación desplegada: **https://teamtask-production-38e431b1.up.railway.app** (Railway; ver [DEVOPS.md](Project-TT/DEVOPS.md#despliegue-continuo-cd-en-railway)).
 
 Documentación:
 
