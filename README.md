@@ -13,7 +13,9 @@ TeamTask es una aplicación web para gestionar proyectos en equipo: un líder cr
 - Backend: Node.js 22 + Express 5, autenticación con JWT y contraseñas con bcrypt.
 - Base de datos: MySQL 8.4.
 - Frontend: HTML, CSS y JavaScript servidos por el mismo backend (`Project-TT/frontend`).
-- Infraestructura: Docker Compose, Caddy (HTTPS) y GitHub Actions (CI/CD).
+- Infraestructura: Railway (producción), Docker Compose y Caddy (local o servidor propio) y GitHub Actions (CI/CD).
+
+Aplicación desplegada: **https://PENDIENTE.up.railway.app** (Railway; ver [DEVOPS.md](Project-TT/DEVOPS.md#despliegue-continuo-cd-en-railway)).
 
 Documentación:
 
@@ -58,7 +60,7 @@ Requisitos: Node.js 22 y MySQL 8.4 (o Docker, ver [DEVOPS.md](Project-TT/DEVOPS.
 | Líder | `lider@teamtask.local` | `TeamTask-697e4149` |
 | Integrante | `integrante@teamtask.local` | `TeamTask-697e4149` |
 
-> ⚠️ Estas credenciales son públicas: sólo sirven para desarrollo y para la evaluación. El script se niega a correr con `NODE_ENV=production`; en producción el primer administrador se crea con `node src/createAdmin.js` y una contraseña propia.
+> ⚠️ Estas credenciales son públicas: sólo sirven para desarrollo y para la evaluación. El script se niega a correr con `NODE_ENV=production`; en producción el primer administrador se crea con `node src/createAdmin.js` y una contraseña propia (ver [DEVOPS.md](Project-TT/DEVOPS.md#primer-administrador-en-producción)).
 
 Si prefieres empezar sin datos demo, usa `node src/createAdmin.js` para crear el primer administrador (sólo funciona si no hay usuarios). Desde el panel, el administrador registra líderes e integrantes.
 

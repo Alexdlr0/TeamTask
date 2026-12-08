@@ -22,14 +22,20 @@ jobs:
        github.event.workflow_run.head_branch == 'main' &&
        github.event.workflow_run.event == 'push')
 
-    runs-on:
-      - self-hosted
-      - linux
-      - teamtask-production
+    runs-on: ubuntu-latest
 
-    environment: production
+    # Los secretos y variables del despliegue viven en el entorno
+    # "production" de GitHub (Settings → Environments), nunca en el repo.
+    environment:
+      name: production
+      url: ${{ vars.TEAMTASK_URL }}
 
     concurrency: teamtask-production
+
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE }}
+      TEAMTASK_URL: ${{ vars.TEAMTASK_URL }}
 
     steps:
       - name: Descargar repositorio
@@ -39,30 +45,35 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Verificar configuracion
-        working-directory: Project-TT
         run: |
-          docker compose \
-            --env-file /etc/teamtask/production.env \
-            config --quiet
+          missing=0
+          for name in RAILWAY_TOKEN RAILWAY_SERVICE TEAMTASK_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Falta $name en el entorno production de GitHub (ver Project-TT/DEVOPS.md)."
+              missing=1
+            fi
+          done
+          exit "$missing"
 
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Instalar Railway CLI
+        run: npm install --global @railway/cli
+
+      # Sube Project-TT a Railway, que construye el Dockerfile, aplica el
+      # esquema (preDeployCommand) y cambia de versión sólo si /api/health
+      # responde (railway.json).
       - name: Desplegar TeamTask
         working-directory: Project-TT
-        run: |
-          docker compose \
-            --env-file /etc/teamtask/production.env \
-            up -d --build --wait
+        run: railway up --ci --service "$RAILWAY_SERVICE"
 
       - name: Verificar disponibilidad
         run: |
-          curl --fail \
+          curl --fail --silent --show-error \
             --retry 10 \
-            --retry-delay 5 \
-            --retry-connrefused \
-            http://127.0.0.1:3000/api/health
-
-      - name: Verificar contenedores
-        working-directory: Project-TT
-        run: |
-          docker compose \
-            --env-file /etc/teamtask/production.env \
-            ps
+            --retry-delay 6 \
+            --retry-all-errors \
+            "${TEAMTASK_URL%/}/api/health"
