@@ -1,0 +1,17 @@
+# Archivos del sistema operativo y del editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Archivos temporales de Word/Excel/PowerPoint abiertos (~$archivo.docx)
+~$*
+
+# Dependencias, secretos y resultados de pruebas
+node_modules/
+.env
+coverage/
+playwright-report/
+test-results/
+*.log

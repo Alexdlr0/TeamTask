@@ -1,8 +1,8 @@
 {
   "name": "project-tt",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "TeamTask: gestión de proyectos y tareas en equipo (API Express + MySQL y frontend web)",
+  "main": "src/server.js",
   "scripts": {
     "test": "jest --runInBand",
     "test:coverage": "jest --runInBand --coverage",
