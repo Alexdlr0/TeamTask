@@ -22,7 +22,8 @@ const SCHEMA_FILES = [
   'createHistoryTable.sql',
   'createUserSkillsTable.sql',
   'createTaskCommentsTable.sql',
-  'createNotificationsTable.sql'
+  'createNotificationsTable.sql',
+  'createTaskAttachmentsTable.sql'
 ];
 
 // Los scripts empiezan con "USE teamtask;"; se quitan para usar DB_NAME.

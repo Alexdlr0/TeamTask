@@ -90,6 +90,7 @@ ejecuta los cuatro scripts del esquema en orden:
 5. db/createUserSkillsTable.sql
 6. db/createTaskCommentsTable.sql
 7. db/createNotificationsTable.sql
+8. db/createTaskAttachmentsTable.sql
 
 Construir e iniciar los contenedores:
 

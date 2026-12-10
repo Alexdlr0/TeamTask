@@ -63,16 +63,22 @@
   }
 
   // Cliente de la API: agrega el token y cierra la sesión si expira.
+  // Opciones: body (JSON), file + headers (subir bytes de un archivo) y
+  // blob: true (descargar un archivo; devuelve un Blob).
   async function api(path, options) {
     const opts = options || {};
     const response = await fetch(path, {
       method: opts.method || 'GET',
       headers: Object.assign(
-        { Accept: 'application/json', Authorization: 'Bearer ' + session.token },
-        opts.body ? { 'Content-Type': 'application/json' } : {}
+        { Accept: opts.blob ? '*/*' : 'application/json', Authorization: 'Bearer ' + session.token },
+        opts.body ? { 'Content-Type': 'application/json' } : {},
+        opts.file ? { 'Content-Type': 'application/octet-stream' } : {},
+        opts.headers || {}
       ),
-      body: opts.body ? JSON.stringify(opts.body) : undefined
+      body: opts.file || (opts.body ? JSON.stringify(opts.body) : undefined)
     });
+
+    if (opts.blob && response.ok) return response.blob();
 
     let data = {};
     try { data = await response.json(); } catch (err) { data = {}; }
@@ -445,6 +451,10 @@
           : 'actualizó los datos del proyecto';
       case 'COMMENT':
         return 'comentó en la tarea ' + task;
+      case 'ATTACH':
+        return 'adjuntó "' + details.fileName + '" en la tarea ' + task;
+      case 'DELETE_ATTACHMENT':
+        return 'borró el archivo "' + details.fileName + '" de la tarea ' + task;
       case 'DELETE_COMMENT':
         return 'borró un comentario' + (details.author ? ' de ' + details.author : '') + ' en la tarea ' + task;
       case 'DELETE_TASK':
