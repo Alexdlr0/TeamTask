@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Inicio | TeamTask</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#635BFF">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -14,12 +18,14 @@
       <button type="button" id="homeBtn" class="btn btn-ghost nav-home">Inicio</button>
     </div>
     <div class="session">
+      <div id="notifArea"></div>
       <span id="currentUser" class="session-user"></span>
       <span id="currentRole" class="badge"></span>
       <button type="button" id="logoutBtn" class="btn btn-ghost">Cerrar sesión</button>
     </div>
   </header>
 
+  <div id="loadingBar" class="loading-bar" role="progressbar" aria-label="Cargando" hidden></div>
   <div id="globalMessage" class="toast" role="status" aria-live="polite" hidden></div>
 
   <main class="layout">
@@ -28,6 +34,17 @@
         <h2>Mis proyectos</h2>
         <ul id="projectList" class="project-list"></ul>
         <p id="emptyProjects" class="muted" hidden>Aún no participas en ningún proyecto.</p>
+      </section>
+
+      <section class="panel" id="profilePanel">
+        <h2>Mis habilidades</h2>
+        <p class="muted small">Ayudan al líder a elegir quién hace cada tarea.</p>
+        <ul id="skillList" class="chips" aria-label="Mis habilidades"></ul>
+        <p id="emptySkills" class="muted small" hidden>Aún no registras habilidades.</p>
+        <form id="skillForm" class="row" novalidate>
+          <input name="skill" id="skillInput" maxlength="50" placeholder="Ej. React, SQL, Diseño" aria-label="Nueva habilidad" required>
+          <button type="submit" class="btn btn-primary" id="addSkillBtn">Agregar</button>
+        </form>
       </section>
 
       <section class="panel" id="newProjectPanel" hidden>
@@ -101,9 +118,50 @@
               <h1 id="detailName"></h1>
               <p id="detailDescription" class="muted"></p>
             </div>
-            <span id="detailStatus" class="badge"></span>
+            <div class="head-actions">
+              <span id="detailStatus" class="badge"></span>
+              <button type="button" id="editProjectBtn" class="btn btn-ghost btn-small" hidden>Editar proyecto</button>
+            </div>
           </div>
           <p class="muted" id="detailDates"></p>
+
+          <form id="projectEditForm" class="stack edit-form" novalidate hidden>
+            <label>Nombre<input name="name" id="editProjectName" required maxlength="120"></label>
+            <label>Descripción<textarea name="description" id="editProjectDescription" rows="2" maxlength="5000"></textarea></label>
+            <div class="row">
+              <label>Inicio<input type="date" name="start_date" id="editProjectStart" required></label>
+              <label>Fin<input type="date" name="end_date" id="editProjectEnd" required></label>
+              <label>Estado
+                <select name="status" id="editProjectStatus">
+                  <option>Activo</option>
+                  <option>En pausa</option>
+                  <option>Completado</option>
+                  <option>Cancelado</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="saveProjectBtn">Guardar cambios</button>
+              <button type="button" class="btn btn-ghost" id="cancelProjectEditBtn">Cancelar</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel" id="progressPanel" aria-labelledby="progressTitle">
+          <h2 id="progressTitle">Avance del proyecto</h2>
+          <div class="progress-head">
+            <span class="progress-value" id="progressValue">0%</span>
+            <span class="muted" id="progressText"></span>
+          </div>
+          <div class="progress-bar" id="progressBar" role="progressbar" aria-labelledby="progressTitle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <ul class="status-counts" id="statusCounts"></ul>
+          <p class="progress-alerts" id="progressAlerts" hidden></p>
+
+          <h3 class="subhead">Carga de trabajo</h3>
+          <p class="muted small">Carga = suma de la complejidad de las tareas abiertas. Participación = parte del trabajo completado que aportó cada quien.</p>
+          <ul class="workload-list" id="workloadList"></ul>
         </section>
 
         <div class="grid">
@@ -111,8 +169,12 @@
             <h2>Integrantes</h2>
             <ul id="memberList" class="member-list"></ul>
             <form id="memberForm" class="row" novalidate hidden>
-              <input type="email" name="email" id="memberEmail" placeholder="correo@ejemplo.com" required aria-label="Correo del integrante">
-              <input type="number" name="availability" id="memberAvailability" min="0" max="100" value="100" aria-label="Disponibilidad (%)">
+              <label class="grow">Correo del integrante
+                <input type="email" name="email" id="memberEmail" placeholder="correo@ejemplo.com" required>
+              </label>
+              <label class="narrow">Disponibilidad (%)
+                <input type="number" name="availability" id="memberAvailability" min="0" max="100" value="100">
+              </label>
               <button type="submit" class="btn btn-primary" id="addMemberBtn">Agregar</button>
             </form>
           </section>
@@ -159,6 +221,51 @@
           <p id="emptyTasks" class="muted" hidden>Este proyecto aún no tiene tareas.</p>
         </section>
 
+        <section class="panel task-detail" id="taskDetail" hidden aria-labelledby="taskDetailName">
+          <div class="panel-head">
+            <div>
+              <p class="muted small">Detalle de la tarea</p>
+              <h2 id="taskDetailName"></h2>
+            </div>
+            <div class="head-actions">
+              <button type="button" id="editTaskBtn" class="btn btn-ghost btn-small" hidden>Editar</button>
+              <button type="button" id="deleteTaskBtn" class="btn btn-danger btn-small" hidden>Borrar</button>
+              <button type="button" id="closeTaskBtn" class="btn btn-ghost btn-small" aria-label="Cerrar detalle">✕</button>
+            </div>
+          </div>
+          <p id="taskDetailDescription" class="task-description"></p>
+          <dl id="taskDetailFields" class="detail-grid"></dl>
+
+          <form id="taskEditForm" class="stack edit-form" novalidate hidden>
+            <label>Nombre<input name="name" id="editTaskName" required maxlength="150"></label>
+            <label>Descripción<textarea name="description" id="editTaskDescription" rows="3" required maxlength="5000"></textarea></label>
+            <div class="row">
+              <label>Prioridad
+                <select name="priority" id="editTaskPriority">
+                  <option>Baja</option>
+                  <option>Media</option>
+                  <option>Alta</option>
+                  <option>Crítica</option>
+                </select>
+              </label>
+              <label>Complejidad<input type="number" name="complexity" id="editTaskComplexity" min="1" max="10" required></label>
+              <label>Fecha límite<input type="date" name="deadline" id="editTaskDeadline" required></label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="saveTaskBtn">Guardar cambios</button>
+              <button type="button" class="btn btn-ghost" id="cancelTaskEditBtn">Cancelar</button>
+            </div>
+          </form>
+
+          <div id="taskRecommend" class="recommend" hidden>
+            <h3 class="subhead">¿Quién debería hacerla?</h3>
+            <p class="muted small">Según disponibilidad, carga actual y habilidades que coinciden con la tarea.</p>
+            <ol id="recommendList" class="recommend-list"></ol>
+          </div>
+
+          <div id="taskExtras" class="task-extras"></div>
+        </section>
+
         <section class="panel">
           <h2>Historial de cambios</h2>
           <ul id="historyList" class="history-list"></ul>
@@ -169,5 +276,8 @@
   </main>
 
   <script src="js/app.js"></script>
+  <script src="js/attachments.js"></script>
+  <script src="js/comments.js"></script>
+  <script src="js/notifications.js"></script>
 </body>
 </html>

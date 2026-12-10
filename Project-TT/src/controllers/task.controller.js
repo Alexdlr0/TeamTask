@@ -1,14 +1,37 @@
 
 const taskModel = require('../models/task.model');
 const historyModel = require('../models/history.model');
+const skillModel = require('../models/skill.model');
+const summaryModel = require('../models/summary.model');
+const notificationModel = require('../models/notification.model');
+const { recommend } = require('../services/recommendation.service');
 const {
   canTransition,
   parseId,
   validateCreateTask,
+  validateUpdateTask,
   validateStatusChange
 } = require('../validators/task.validator');
 
 const CLOSED_PROJECT_STATUSES = ['Completado', 'Cancelado'];
+
+// Avisa al líder del proyecto y al responsable de la tarea (sin avisarle
+// a quien hizo el cambio). Se usa en cambios de estado y comentarios.
+async function notifyTaskWatchers(req, task, { type, message }, db) {
+  const recipients = [req.project.leader_id];
+
+  if (task.assigned_to) {
+    const assignee = await taskModel.findMemberInProject(task.assigned_to, req.project.id, db);
+    if (assignee) recipients.push(assignee.user_id);
+  }
+
+  return notificationModel.notifyUsers(
+    recipients,
+    req.user.id,
+    { type, message, projectId: req.project.id, taskId: task.id },
+    db
+  );
+}
 
 function serverError(res, context, error) {
   console.error(`Error al ${context}:`, error.message);
@@ -244,6 +267,18 @@ async function assignTask(req, res) {
         db
       );
 
+      await notificationModel.notifyUsers(
+        [member.user_id],
+        req.user.id,
+        {
+          type: 'ASSIGNED',
+          message: `${req.user.name} te asignó la tarea "${task.name}".`,
+          projectId: req.project.id,
+          taskId: task.id
+        },
+        db
+      );
+
       return taskModel.findByIdInProject(task.id, req.project.id, db);
     });
 
@@ -323,6 +358,16 @@ async function updateTaskStatus(req, res) {
         db
       );
 
+      await notifyTaskWatchers(
+        req,
+        task,
+        {
+          type: 'STATUS',
+          message: `${req.user.name} cambió la tarea "${task.name}" a "${value.status}".`
+        },
+        db
+      );
+
       return taskModel.findByIdInProject(task.id, req.project.id, db);
     });
 
@@ -342,6 +387,146 @@ async function updateTaskStatus(req, res) {
   }
 }
 
+// PUT /api/projects/:projectId/tasks/:taskId: el líder edita nombre,
+// descripción, prioridad, complejidad o fecha límite.
+async function updateTask(req, res) {
+  try {
+    if (CLOSED_PROJECT_STATUSES.includes(req.project.status)) {
+      return res.status(409).json({
+        message: 'No se pueden editar tareas de un proyecto cerrado.'
+      });
+    }
+
+    const { errors, value, changes } = validateUpdateTask(
+      req.body,
+      req.project,
+      req.task
+    );
+
+    if (errors) {
+      return res.status(400).json({
+        message: 'Los datos de la tarea no son válidos.',
+        errors
+      });
+    }
+
+    if (Object.keys(changes).length === 0) {
+      return res.status(200).json({
+        message: 'La tarea no tuvo cambios.',
+        task: req.task
+      });
+    }
+
+    const task = await taskModel.withTransaction(async (db) => {
+      const updated = await taskModel.updateTask(
+        { ...value, taskId: req.task.id, projectId: req.project.id },
+        db
+      );
+
+      await historyModel.register(
+        {
+          entityType: 'Task',
+          entityId: req.task.id,
+          userId: req.user.id,
+          action: 'UPDATE',
+          details: { changes }
+        },
+        db
+      );
+
+      return updated;
+    });
+
+    return res.status(200).json({
+      message: 'Tarea actualizada correctamente.',
+      task
+    });
+  } catch (error) {
+    return serverError(res, 'actualizar la tarea', error);
+  }
+}
+
+// DELETE /api/projects/:projectId/tasks/:taskId: sólo el líder. El
+// registro se guarda a nombre del proyecto para que siga visible en su
+// historial aunque la tarea ya no exista.
+async function deleteTask(req, res) {
+  try {
+    const deleted = await taskModel.withTransaction(async (db) => {
+      const removed = await taskModel.deleteTask(
+        req.task.id,
+        req.project.id,
+        db
+      );
+
+      if (!removed) {
+        return false;
+      }
+
+      await historyModel.register(
+        {
+          entityType: 'Project',
+          entityId: req.project.id,
+          userId: req.user.id,
+          action: 'DELETE_TASK',
+          details: { taskId: req.task.id, name: req.task.name }
+        },
+        db
+      );
+
+      return true;
+    });
+
+    if (!deleted) {
+      return res.status(404).json({
+        message: 'La tarea no existe en este proyecto.'
+      });
+    }
+
+    return res.status(200).json({ message: 'Tarea eliminada correctamente.' });
+  } catch (error) {
+    return serverError(res, 'eliminar la tarea', error);
+  }
+}
+
+// GET /api/projects/:projectId/tasks/:taskId/recommendations (CU-06):
+// integrantes ordenados del más al menos recomendado para la tarea, según
+// disponibilidad, carga actual y habilidades. Sólo el líder.
+async function getRecommendations(req, res) {
+  try {
+    const members = await summaryModel.memberWorkloads(req.project.id);
+    const skillsByUser = await skillModel.findByUsers(
+      members.map((member) => member.userId)
+    );
+
+    // La tarea que se evalúa no cuenta como carga de su responsable actual;
+    // si no, se le penalizaría por la misma tarea.
+    const task = req.task;
+    const countsAsLoad = task.status !== 'Completada';
+
+    const recommendations = recommend(
+      task,
+      members.map((member) => {
+        const isAssignee = countsAsLoad && member.memberId === task.assigned_to;
+
+        return {
+          ...member,
+          workload: isAssignee ? member.workload - task.complexity : member.workload,
+          openTasks: isAssignee ? member.openTasks - 1 : member.openTasks,
+          skills: skillsByUser[member.userId]
+        };
+      })
+    );
+
+    return res.status(200).json({
+      taskId: req.task.id,
+      currentAssignee: req.task.assigned_to,
+      recommendations
+    });
+  } catch (error) {
+    return serverError(res, 'calcular la recomendación', error);
+  }
+}
+
 module.exports = {
   loadProjectAccess,
   requireProjectManager,
@@ -351,5 +536,9 @@ module.exports = {
   listMyTasks,
   getTask,
   assignTask,
-  updateTaskStatus
+  updateTaskStatus,
+  updateTask,
+  deleteTask,
+  getRecommendations,
+  notifyTaskWatchers
 };

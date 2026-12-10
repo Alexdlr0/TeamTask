@@ -152,6 +152,29 @@ async function updateStatus(
   return result.affectedRows === 1;
 }
 
+async function updateTask(
+  { taskId, projectId, name, description, priority, complexity, deadline },
+  db = pool
+) {
+  await db.execute(
+    `UPDATE tasks
+     SET name = ?, description = ?, priority = ?, complexity = ?, deadline = ?
+     WHERE id = ? AND project_id = ?`,
+    [name, description, priority, complexity, deadline, taskId, projectId]
+  );
+
+  return findByIdInProject(taskId, projectId, db);
+}
+
+async function deleteTask(taskId, projectId, db = pool) {
+  const [result] = await db.execute(
+    'DELETE FROM tasks WHERE id = ? AND project_id = ?',
+    [taskId, projectId]
+  );
+
+  return result.affectedRows === 1;
+}
+
 module.exports = {
   withTransaction,
   findProjectById,
@@ -162,5 +185,7 @@ module.exports = {
   findAssignedToUser,
   createTask,
   assignTask,
-  updateStatus
+  updateStatus,
+  updateTask,
+  deleteTask
 };

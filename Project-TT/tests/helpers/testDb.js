@@ -22,6 +22,20 @@ function assertTestDatabase() {
 async function cleanupUsersByDomain(db, domain) {
   const pattern = `%@${domain}`;
 
+  // Los adjuntos y los comentarios usan ON DELETE RESTRICT hacia users.
+  await db.query(
+    `DELETE a FROM task_attachments a
+     JOIN users u ON u.id = a.user_id
+     WHERE u.email LIKE ?`,
+    [pattern]
+  );
+  await db.query(
+    `DELETE c FROM task_comments c
+     JOIN users u ON u.id = c.user_id
+     WHERE u.email LIKE ?`,
+    [pattern]
+  );
+
   await db.query(
     `DELETE h FROM history h
      JOIN users u ON u.id = h.user_id
