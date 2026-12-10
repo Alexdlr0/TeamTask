@@ -1,6 +1,9 @@
 
 const taskModel = require('../models/task.model');
 const historyModel = require('../models/history.model');
+const skillModel = require('../models/skill.model');
+const summaryModel = require('../models/summary.model');
+const { recommend } = require('../services/recommendation.service');
 const {
   canTransition,
   parseId,
@@ -444,6 +447,34 @@ async function deleteTask(req, res) {
   }
 }
 
+// GET /api/projects/:projectId/tasks/:taskId/recommendations (CU-06):
+// integrantes ordenados del más al menos recomendado para la tarea, según
+// disponibilidad, carga actual y habilidades. Sólo el líder.
+async function getRecommendations(req, res) {
+  try {
+    const members = await summaryModel.memberWorkloads(req.project.id);
+    const skillsByUser = await skillModel.findByUsers(
+      members.map((member) => member.userId)
+    );
+
+    const recommendations = recommend(
+      req.task,
+      members.map((member) => ({
+        ...member,
+        skills: skillsByUser[member.userId]
+      }))
+    );
+
+    return res.status(200).json({
+      taskId: req.task.id,
+      currentAssignee: req.task.assigned_to,
+      recommendations
+    });
+  } catch (error) {
+    return serverError(res, 'calcular la recomendación', error);
+  }
+}
+
 module.exports = {
   loadProjectAccess,
   requireProjectManager,
@@ -455,5 +486,6 @@ module.exports = {
   assignTask,
   updateTaskStatus,
   updateTask,
-  deleteTask
+  deleteTask,
+  getRecommendations
 };

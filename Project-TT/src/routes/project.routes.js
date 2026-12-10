@@ -19,6 +19,8 @@ router.get('/:id', projectController.getProject);
 
 router.get('/:id/history', projectController.getHistory);
 
+router.get('/:id/summary', projectController.getSummary);
+
 router.put(
   '/:id',
   isAuthorizedProjectLeader,

@@ -23,6 +23,13 @@ router.get(
   taskController.getTask
 );
 
+router.get(
+  '/:taskId/recommendations',
+  taskController.requireProjectManager,
+  taskController.loadTask,
+  taskController.getRecommendations
+);
+
 router.put(
   '/:taskId',
   taskController.requireProjectManager,
