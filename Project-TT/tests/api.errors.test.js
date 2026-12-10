@@ -50,6 +50,12 @@ jest.mock('../src/models/task.model', () => ({
   deleteTask: jest.fn()
 }));
 jest.mock('../src/models/history.model', () => ({ register: jest.fn() }));
+jest.mock('../src/models/comment.model', () => ({
+  findByTask: jest.fn(),
+  findByIdInTask: jest.fn(),
+  create: jest.fn(),
+  remove: jest.fn()
+}));
 jest.mock('../src/models/summary.model', () => ({
   countTasks: jest.fn(),
   memberWorkloads: jest.fn()
@@ -67,6 +73,7 @@ const memberModel = require('../src/models/member.model');
 const taskModel = require('../src/models/task.model');
 const skillModel = require('../src/models/skill.model');
 const summaryModel = require('../src/models/summary.model');
+const commentModel = require('../src/models/comment.model');
 const app = require('../src/server');
 const { dateFromToday } = require('./helpers/testDb');
 
@@ -540,6 +547,40 @@ describe('Tareas', () => {
     expect(gone.status).toBe(404);
     expect(failed.status).toBe(500);
     expectNoLeak(failed);
+  });
+});
+
+describe('Comentarios', () => {
+  const url = '/api/projects/10/tasks/20/comments';
+  const task = { id: 20, project_id: 10, name: 'T', status: 'Pendiente', assigned_to: null };
+  const comment = { id: 5, task_id: 20, user_id: 3, user_name: 'Integrante', body: 'Hola' };
+
+  test('falla al listar, publicar o borrar responde 500 sin detalles', async () => {
+    taskModel.findByIdInProject.mockResolvedValueOnce({ ...task });
+    commentModel.findByTask.mockRejectedValueOnce(dbError);
+    const list = await request(app).get(url).set(auth(USERS.leader));
+
+    taskModel.findByIdInProject.mockResolvedValueOnce({ ...task });
+    commentModel.create.mockRejectedValueOnce(dbError);
+    const create = await request(app).post(url).set(auth(USERS.leader)).send({ body: 'Hola' });
+
+    taskModel.findByIdInProject.mockResolvedValueOnce({ ...task });
+    commentModel.findByIdInTask.mockRejectedValueOnce(dbError);
+    const remove = await request(app).delete(`${url}/5`).set(auth(USERS.leader));
+
+    for (const res of [list, create, remove]) {
+      expect(res.status).toBe(500);
+      expectNoLeak(res);
+    }
+  });
+
+  test('si otro lo borró al mismo tiempo responde 404', async () => {
+    taskModel.findByIdInProject.mockResolvedValueOnce({ ...task });
+    commentModel.findByIdInTask.mockResolvedValueOnce({ ...comment });
+    commentModel.remove.mockResolvedValueOnce(false);
+    const res = await request(app).delete(`${url}/5`).set(auth(USERS.leader));
+
+    expect(res.status).toBe(404);
   });
 });
 
