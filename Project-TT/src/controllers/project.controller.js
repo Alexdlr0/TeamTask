@@ -287,11 +287,80 @@ async function addMember(req, res) {
   }
 }
 
+// DELETE /api/projects/:id/members/:memberId: el líder quita a un
+// integrante; sus tareas quedan sin asignar.
+async function removeMember(req, res) {
+  try {
+    const memberId = parseId(req.params.memberId);
+
+    if (!memberId) {
+      return res.status(400).json({
+        message: 'El identificador del integrante no es válido.'
+      });
+    }
+
+    const member = await memberModel.findById(memberId);
+
+    if (!member || Number(member.project_id) !== Number(req.project.id)) {
+      return res.status(404).json({
+        message: 'El integrante no pertenece a este proyecto.'
+      });
+    }
+
+    if (Number(member.user_id) === Number(req.project.leader_id)) {
+      return res.status(409).json({
+        message: 'No se puede quitar al líder del proyecto.'
+      });
+    }
+
+    const unassignedTasks = await projectModel.withTransaction(async (db) => {
+      const openTasks = await memberModel.countOpenTasks(member.id, db);
+      const removed = await memberModel.remove(member.id, req.project.id, db);
+
+      if (!removed) {
+        return null;
+      }
+
+      await historyModel.register(
+        {
+          entityType: 'Project',
+          entityId: req.project.id,
+          userId: req.user.id,
+          action: 'REMOVE_MEMBER',
+          details: {
+            memberId: member.id,
+            userId: member.user_id,
+            name: member.name,
+            unassignedTasks: openTasks
+          }
+        },
+        db
+      );
+
+      return openTasks;
+    });
+
+    if (unassignedTasks === null) {
+      return res.status(404).json({
+        message: 'El integrante no pertenece a este proyecto.'
+      });
+    }
+
+    return res.status(200).json({
+      message: 'Integrante quitado del proyecto.',
+      unassignedTasks
+    });
+  } catch (error) {
+    return serverError(res, 'quitar al integrante', error);
+  }
+}
+
 module.exports = {
   createProject,
   listProjects,
   getProject,
   getHistory,
   updateProject,
-  addMember
+  addMember,
+  removeMember
 };

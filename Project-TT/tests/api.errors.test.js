@@ -30,7 +30,9 @@ jest.mock('../src/models/member.model', () => ({
   findById: jest.fn(),
   findByUserAndProject: jest.fn(),
   findByProject: jest.fn(),
-  add: jest.fn()
+  add: jest.fn(),
+  countOpenTasks: jest.fn(),
+  remove: jest.fn()
 }));
 jest.mock('../src/models/task.model', () => ({
   withTransaction: jest.fn(async (work) => work({})),
@@ -42,7 +44,9 @@ jest.mock('../src/models/task.model', () => ({
   findAssignedToUser: jest.fn(),
   createTask: jest.fn(),
   assignTask: jest.fn(),
-  updateStatus: jest.fn()
+  updateStatus: jest.fn(),
+  updateTask: jest.fn(),
+  deleteTask: jest.fn()
 }));
 jest.mock('../src/models/history.model', () => ({ register: jest.fn() }));
 
@@ -499,6 +503,51 @@ describe('Tareas', () => {
     expect(invalid.status).toBe(400);
     expect(failed.status).toBe(500);
     expectNoLeak(failed);
+  });
+
+  test('falla al editar una tarea responde 500 sin detalles', async () => {
+    taskModel.findByIdInProject.mockResolvedValueOnce({
+      ...task, description: 'D', priority: 'Media', complexity: 2, deadline: dateFromToday(3)
+    });
+    taskModel.updateTask.mockRejectedValueOnce(dbError);
+    const res = await request(app)
+      .put(`${base}/20`).set(auth(USERS.leader)).send({ name: 'Otro nombre' });
+    expect(res.status).toBe(500);
+    expectNoLeak(res);
+  });
+
+  test('borrar una tarea que otro ya borró responde 404; un error responde 500', async () => {
+    taskModel.findByIdInProject.mockResolvedValueOnce({ ...task });
+    taskModel.deleteTask.mockResolvedValueOnce(false);
+    const gone = await request(app).delete(`${base}/20`).set(auth(USERS.leader));
+
+    taskModel.findByIdInProject.mockResolvedValueOnce({ ...task });
+    taskModel.deleteTask.mockRejectedValueOnce(dbError);
+    const failed = await request(app).delete(`${base}/20`).set(auth(USERS.leader));
+
+    expect(gone.status).toBe(404);
+    expect(failed.status).toBe(500);
+    expectNoLeak(failed);
+  });
+});
+
+describe('Quitar integrantes', () => {
+  const url = '/api/projects/10/members/30';
+  const member = { id: 30, project_id: 10, user_id: 3, name: 'Integrante' };
+
+  test('si otro lo quitó al mismo tiempo responde 404', async () => {
+    memberModel.findById.mockResolvedValueOnce({ ...member });
+    memberModel.countOpenTasks.mockResolvedValueOnce(0);
+    memberModel.remove.mockResolvedValueOnce(false);
+    const res = await request(app).delete(url).set(auth(USERS.leader));
+    expect(res.status).toBe(404);
+  });
+
+  test('falla de la base de datos responde 500 sin detalles', async () => {
+    memberModel.findById.mockRejectedValueOnce(dbError);
+    const res = await request(app).delete(url).set(auth(USERS.leader));
+    expect(res.status).toBe(500);
+    expectNoLeak(res);
   });
 });
 

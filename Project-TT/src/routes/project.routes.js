@@ -31,4 +31,10 @@ router.post(
   projectController.addMember
 );
 
+router.delete(
+  '/:id/members/:memberId',
+  isAuthorizedProjectLeader,
+  projectController.removeMember
+);
+
 module.exports = router;

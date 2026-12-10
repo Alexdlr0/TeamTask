@@ -66,7 +66,9 @@ function todayLocal() {
 }
 
 // Valida el cuerpo para crear una tarea. Devuelve { errors } o { value }.
-function validateCreateTask(body, project) {
+// options.currentDeadline: al editar, la fecha que ya tenía la tarea se
+// acepta aunque haya quedado en el pasado (tarea vencida).
+function validateCreateTask(body, project, options = {}) {
   const { name, description, priority, complexity, deadline } = body || {};
   const errors = [];
 
@@ -109,7 +111,7 @@ function validateCreateTask(body, project) {
 
   if (!isValidDate(deadline)) {
     errors.push('La fecha límite debe tener el formato AAAA-MM-DD.');
-  } else if (deadline < todayLocal()) {
+  } else if (deadline !== options.currentDeadline && deadline < todayLocal()) {
     errors.push('La fecha límite no puede estar en el pasado.');
   } else if (
     (project.start_date && deadline < project.start_date) ||
@@ -133,6 +135,42 @@ function validateCreateTask(body, project) {
       deadline
     }
   };
+}
+
+const EDITABLE_FIELDS = ['name', 'description', 'priority', 'complexity', 'deadline'];
+
+// Edición de una tarea: los campos que no se envían conservan su valor
+// actual y se aplican las mismas reglas que al crearla. Devuelve
+// { errors } o { value, changes } (sólo los campos que cambiaron).
+function validateUpdateTask(body, project, task) {
+  const input = body || {};
+  const sent = EDITABLE_FIELDS.filter((field) => input[field] !== undefined);
+
+  if (sent.length === 0) {
+    return { errors: ['No se recibió ningún campo para actualizar.'] };
+  }
+
+  const merged = {};
+  EDITABLE_FIELDS.forEach((field) => {
+    merged[field] = input[field] !== undefined ? input[field] : task[field];
+  });
+
+  const { errors, value } = validateCreateTask(merged, project, {
+    currentDeadline: task.deadline
+  });
+
+  if (errors) {
+    return { errors };
+  }
+
+  const changes = {};
+  EDITABLE_FIELDS.forEach((field) => {
+    if (value[field] !== task[field]) {
+      changes[field] = value[field];
+    }
+  });
+
+  return { value, changes };
 }
 
 function validateStatusChange(body) {
@@ -175,5 +213,6 @@ module.exports = {
   parseId,
   isValidDate,
   validateCreateTask,
+  validateUpdateTask,
   validateStatusChange
 };

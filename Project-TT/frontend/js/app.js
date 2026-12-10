@@ -107,6 +107,8 @@
   const user = session.user;
   const canCreateProjects = user.role === 'leader' || user.role === 'admin';
   let current = null; // { project, members, permissions }
+  let currentTasks = [];
+  let openTaskId = null; // tarea abierta en el panel de detalle
 
   $('currentUser').textContent = user.name;
   $('currentRole').textContent = { admin: 'Administrador', leader: 'Líder', member: 'Integrante' }[user.role] || user.role;
@@ -125,6 +127,7 @@
   // Pantalla de inicio: resumen y tareas asignadas al usuario.
   async function showHome() {
     current = null;
+    closeTask();
     $('projectDetail').hidden = true;
     $('homeView').hidden = false;
     document.querySelectorAll('.project-item').forEach((item) => {
@@ -158,7 +161,9 @@
         ])
       ]);
       item.addEventListener('click', () => {
-        openProject(task.project_id).catch((err) => notify(err.message, true));
+        openProject(task.project_id)
+          .then(() => openTask(task.id))
+          .catch((err) => notify(err.message, true));
       });
       list.appendChild(el('li', {}, [item]));
     });
@@ -197,6 +202,12 @@
       api('/api/projects/' + projectId + '/tasks'),
       api('/api/projects/' + projectId + '/history')
     ]);
+
+    // Al cambiar de proyecto se cierran el detalle y los formularios.
+    if (!current || current.project.id !== detail.project.id) {
+      openTaskId = null;
+      $('projectEditForm').hidden = true;
+    }
     current = detail;
 
     document.querySelectorAll('.project-item').forEach((item) => {
@@ -212,20 +223,64 @@
     $('detailDates').textContent = 'Del ' + project.start_date + ' al ' + project.end_date;
     $('memberForm').hidden = !permissions.canManage;
     $('newTaskPanel').hidden = !permissions.canManage;
+    $('editProjectBtn').hidden = !permissions.canManage;
     $('taskDeadline').min = project.start_date;
     $('taskDeadline').max = project.end_date;
+    $('editTaskDeadline').max = project.end_date;
 
-    const memberList = $('memberList');
-    memberList.replaceChildren();
-    members.forEach((member) => {
-      memberList.appendChild(el('li', {}, [
-        el('span', { text: member.name }),
-        el('span', { class: 'muted', text: member.email + ' · ' + member.availability + '%' })
-      ]));
-    });
-
+    renderMembers(members, project, permissions);
     renderTasks(tasksResponse.tasks);
     renderHistory(historyResponse.history);
+
+    // Tras recargar, el detalle abierto se actualiza (o se cierra si la
+    // tarea ya no existe).
+    if (openTaskId !== null) openTask(openTaskId, { keepForm: true });
+  }
+
+  function renderMembers(members, project, permissions) {
+    const memberList = $('memberList');
+    memberList.replaceChildren();
+
+    members.forEach((member) => {
+      const isLeader = member.user_id === project.leader_id;
+      const info = el('span', { class: 'member-info' }, [
+        el('span', { text: member.name + (isLeader ? ' (líder)' : '') }),
+        el('span', { class: 'muted small', text: member.email + ' · ' + member.availability + '% disponible' })
+      ]);
+      const item = el('li', { dataset: { memberId: String(member.id) } }, [info]);
+
+      if (permissions.canManage && !isLeader) {
+        const remove = el('button', {
+          type: 'button',
+          class: 'btn btn-ghost btn-small',
+          text: 'Quitar',
+          'aria-label': 'Quitar a ' + member.name + ' del proyecto'
+        });
+        remove.addEventListener('click', () => removeMember(member));
+        item.appendChild(remove);
+      }
+
+      memberList.appendChild(item);
+    });
+  }
+
+  async function removeMember(member) {
+    const ok = window.confirm(
+      '¿Quitar a ' + member.name + ' del proyecto? Sus tareas abiertas quedarán sin asignar.'
+    );
+    if (!ok) return;
+
+    try {
+      const result = await api('/api/projects/' + current.project.id + '/members/' + member.id, {
+        method: 'DELETE'
+      });
+      notify(result.unassignedTasks > 0
+        ? member.name + ' ya no está en el proyecto. ' + result.unassignedTasks + ' tarea(s) quedaron sin asignar.'
+        : member.name + ' ya no está en el proyecto.');
+    } catch (err) {
+      notify(err.message, true);
+    }
+    await refresh();
   }
 
   // Texto legible para cada acción registrada en la bitácora.
@@ -239,9 +294,20 @@
           ? 'creó la tarea ' + task
           : 'creó el proyecto';
       case 'UPDATE':
-        return 'actualizó los datos del proyecto';
-      case 'ADD_MEMBER':
-        return 'agregó un integrante al proyecto';
+        return entry.entity_type === 'Task'
+          ? 'editó la tarea ' + task + changedFields(details.changes)
+          : 'actualizó los datos del proyecto';
+      case 'DELETE_TASK':
+        return 'borró la tarea "' + (details.name || '') + '"';
+      case 'ADD_MEMBER': {
+        const added = current.members.find((m) => m.user_id === details.userId);
+        return added
+          ? 'agregó a ' + added.name + ' al proyecto'
+          : 'agregó un integrante al proyecto';
+      }
+      case 'REMOVE_MEMBER':
+        return 'quitó a ' + (details.name || 'un integrante') + ' del proyecto' +
+          (details.unassignedTasks ? ' (' + details.unassignedTasks + ' tarea(s) sin asignar)' : '');
       case 'ASSIGN':
         return 'asignó la tarea ' + task + ' a ' + memberName(details.to);
       case 'UPDATE_STATUS':
@@ -269,12 +335,27 @@
     });
   }
 
+  const FIELD_LABELS = {
+    name: 'nombre',
+    description: 'descripción',
+    priority: 'prioridad',
+    complexity: 'complejidad',
+    deadline: 'fecha límite'
+  };
+
+  function changedFields(changes) {
+    const fields = Object.keys(changes || {}).map((key) => FIELD_LABELS[key] || key);
+    return fields.length ? ' (' + fields.join(', ') + ')' : '';
+  }
+
   function memberName(memberId) {
+    if (memberId === null || memberId === undefined) return 'Sin asignar';
     const member = current.members.find((m) => m.id === memberId);
-    return member ? member.name : 'Sin asignar';
+    return member ? member.name : 'un integrante que ya no está';
   }
 
   function renderTasks(tasks) {
+    currentTasks = tasks;
     const rows = $('taskRows');
     rows.replaceChildren();
     $('emptyTasks').hidden = tasks.length > 0;
@@ -313,24 +394,144 @@
         statusCell = el('td', {}, [el('span', { class: 'badge', text: task.status })]);
       }
 
+      const openButton = el('button', {
+        type: 'button',
+        class: 'task-link',
+        text: task.name,
+        'aria-label': 'Ver detalle de ' + task.name
+      });
+      openButton.addEventListener('click', () => openTask(task.id));
+
       const nameCell = el('td', {}, [
-        el('strong', { text: task.name }),
-        el('div', { class: 'muted small', text: task.description })
+        openButton,
+        el('div', { class: 'muted small clamp', text: task.description })
       ]);
       if (task.status === 'Bloqueada' && task.blocked_reason) {
         nameCell.appendChild(el('div', { class: 'blocked small', text: 'Bloqueada: ' + task.blocked_reason }));
       }
 
-      rows.appendChild(el('tr', { dataset: { taskId: String(task.id) } }, [
+      const row = el('tr', {
+        class: task.id === openTaskId ? 'is-open' : '',
+        dataset: { taskId: String(task.id) }
+      }, [
         nameCell,
         el('td', {}, [el('span', { class: 'badge priority-' + task.priority.toLowerCase(), text: task.priority })]),
         el('td', { text: String(task.complexity) }),
         el('td', { text: task.deadline }),
         assigneeCell,
         statusCell
-      ]));
+      ]);
+      rows.appendChild(row);
     });
   }
+
+  // ---- Detalle de tarea ---------------------------------------------------
+
+  function openTask(taskId, options) {
+    const task = currentTasks.find((t) => t.id === taskId);
+    if (!task) {
+      closeTask();
+      return;
+    }
+
+    const isNew = openTaskId !== taskId;
+    openTaskId = taskId;
+    document.querySelectorAll('#taskRows tr').forEach((row) => {
+      row.classList.toggle('is-open', row.dataset.taskId === String(taskId));
+    });
+
+    renderTaskDetail(task, Boolean(options && options.keepForm) && !isNew);
+    if (isNew) $('taskDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function closeTask() {
+    openTaskId = null;
+    $('taskDetail').hidden = true;
+    $('taskEditForm').hidden = true;
+    $('taskExtras').replaceChildren();
+    document.querySelectorAll('#taskRows tr.is-open').forEach((row) => row.classList.remove('is-open'));
+  }
+
+  function renderTaskDetail(task, keepForm) {
+    const { canManage } = current.permissions;
+    const closed = ['Completado', 'Cancelado'].includes(current.project.status);
+
+    $('taskDetail').hidden = false;
+    $('taskDetailName').textContent = task.name;
+    $('taskDetailDescription').textContent = task.description;
+    $('editTaskBtn').hidden = !canManage || closed;
+    $('deleteTaskBtn').hidden = !canManage;
+    if (!keepForm) $('taskEditForm').hidden = true;
+
+    const fields = [
+      ['Estado', task.status],
+      ['Prioridad', task.priority],
+      ['Complejidad', String(task.complexity) + ' / 10'],
+      ['Fecha límite', task.deadline],
+      ['Responsable', memberName(task.assigned_to)]
+    ];
+    if (task.status === 'Bloqueada' && task.blocked_reason) {
+      fields.push(['Motivo del bloqueo', task.blocked_reason]);
+    }
+
+    const list = $('taskDetailFields');
+    list.replaceChildren();
+    fields.forEach(([label, value]) => {
+      list.appendChild(el('div', {}, [el('dt', { text: label }), el('dd', { text: value })]));
+    });
+
+    // Punto de extensión: otros módulos (comentarios, notificaciones,
+    // adjuntos) dibujan su contenido en #taskExtras al recibir este evento.
+    document.dispatchEvent(new CustomEvent('tt:task-open', {
+      detail: { projectId: current.project.id, task: task, permissions: current.permissions }
+    }));
+  }
+
+  function startTaskEdit() {
+    const task = currentTasks.find((t) => t.id === openTaskId);
+    if (!task) return;
+    $('editTaskName').value = task.name;
+    $('editTaskDescription').value = task.description;
+    $('editTaskPriority').value = task.priority;
+    $('editTaskComplexity').value = String(task.complexity);
+    $('editTaskDeadline').value = task.deadline;
+    $('taskEditForm').hidden = false;
+    $('editTaskName').focus();
+  }
+
+  async function deleteOpenTask() {
+    const task = currentTasks.find((t) => t.id === openTaskId);
+    if (!task) return;
+    if (!window.confirm('¿Borrar la tarea "' + task.name + '"? Esta acción no se puede deshacer.')) return;
+
+    try {
+      await api('/api/projects/' + current.project.id + '/tasks/' + task.id, { method: 'DELETE' });
+      closeTask();
+      notify('Tarea borrada.');
+    } catch (err) {
+      notify(err.message, true);
+    }
+    await refresh();
+  }
+
+  $('closeTaskBtn').addEventListener('click', closeTask);
+  $('editTaskBtn').addEventListener('click', startTaskEdit);
+  $('cancelTaskEditBtn').addEventListener('click', () => { $('taskEditForm').hidden = true; });
+  $('deleteTaskBtn').addEventListener('click', () => { deleteOpenTask(); });
+
+  // ---- Editar proyecto ----------------------------------------------------
+
+  $('editProjectBtn').addEventListener('click', () => {
+    const { project } = current;
+    $('editProjectName').value = project.name;
+    $('editProjectDescription').value = project.description || '';
+    $('editProjectStart').value = project.start_date;
+    $('editProjectEnd').value = project.end_date;
+    $('editProjectStatus').value = project.status;
+    $('projectEditForm').hidden = false;
+    $('editProjectName').focus();
+  });
+  $('cancelProjectEditBtn').addEventListener('click', () => { $('projectEditForm').hidden = true; });
 
   async function refresh() {
     if (!current) return;
@@ -429,10 +630,54 @@
     await refresh();
   });
 
+  handleSubmit($('taskEditForm'), async (data) => {
+    const result = await api('/api/projects/' + current.project.id + '/tasks/' + openTaskId, {
+      method: 'PUT',
+      body: {
+        name: data.name,
+        description: data.description,
+        priority: data.priority,
+        complexity: Number(data.complexity),
+        deadline: data.deadline
+      }
+    });
+    $('taskEditForm').hidden = true;
+    notify(result.message || 'Tarea actualizada correctamente.');
+    await refresh();
+  });
+
+  handleSubmit($('projectEditForm'), async (data) => {
+    await api('/api/projects/' + current.project.id, {
+      method: 'PUT',
+      body: {
+        name: data.name,
+        description: data.description,
+        start_date: data.start_date,
+        end_date: data.end_date,
+        status: data.status
+      }
+    });
+    $('projectEditForm').hidden = true;
+    notify('Proyecto actualizado correctamente.');
+    await loadProjects(current.project.id);
+  });
+
   handleSubmit($('registerForm'), async (data) => {
     await api('/api/users/register', { method: 'POST', body: data });
     $('registerForm').reset();
     notify('Usuario registrado correctamente.');
+  });
+
+  // Utilidades compartidas con los demás módulos del panel
+  // (comments.js, notifications.js, ...).
+  window.TeamTask = Object.freeze({
+    api: api,
+    el: el,
+    notify: notify,
+    session: session,
+    $: $,
+    refresh: refresh,
+    getCurrent: () => current
   });
 
   // ---- Inicio -------------------------------------------------------------
