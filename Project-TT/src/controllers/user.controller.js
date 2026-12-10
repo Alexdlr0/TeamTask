@@ -1,6 +1,8 @@
 
 const bcrypt = require('bcryptjs');
 const userModel = require('../models/user.model');
+const skillModel = require('../models/skill.model');
+const { validateSkills } = require('../validators/skill.validator');
 const jwt = require('jsonwebtoken');
 
 const ALLOWED_ROLES = ['admin', 'leader', 'member'];
@@ -208,8 +210,53 @@ async function getCurrentUser(req, res) {
 }
 
 
+// GET /api/users/me/skills: habilidades del usuario autenticado.
+async function getMySkills(req, res) {
+  try {
+    const skills = await skillModel.findByUser(req.user.id);
+
+    return res.status(200).json({ skills });
+  } catch (error) {
+    console.error('Error al consultar habilidades:', error.message);
+
+    return res.status(500).json({
+      message: 'Ocurrió un error al consultar tus habilidades.'
+    });
+  }
+}
+
+// PUT /api/users/me/skills: reemplaza la lista completa. Cada usuario
+// sólo puede cambiar las suyas (el id sale del token, no de la URL).
+async function updateMySkills(req, res) {
+  try {
+    const { errors, value } = validateSkills(req.body);
+
+    if (errors) {
+      return res.status(400).json({
+        message: 'Las habilidades no son válidas.',
+        errors
+      });
+    }
+
+    const skills = await skillModel.replaceForUser(req.user.id, value);
+
+    return res.status(200).json({
+      message: 'Habilidades guardadas correctamente.',
+      skills
+    });
+  } catch (error) {
+    console.error('Error al guardar habilidades:', error.message);
+
+    return res.status(500).json({
+      message: 'Ocurrió un error al guardar tus habilidades.'
+    });
+  }
+}
+
 module.exports = {
   registerUser,
   loginUser,
-  getCurrentUser
+  getCurrentUser,
+  getMySkills,
+  updateMySkills
 };

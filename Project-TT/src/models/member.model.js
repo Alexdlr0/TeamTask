@@ -78,11 +78,21 @@ async function remove(memberId, projectId, db = pool) {
   return result.affectedRows === 1;
 }
 
+async function updateAvailability(memberId, availability, db = pool) {
+  await db.execute(
+    'UPDATE project_members SET availability = ? WHERE id = ?',
+    [availability, memberId]
+  );
+
+  return findById(memberId, db);
+}
+
 module.exports = {
   findById,
   findByUserAndProject,
   findByProject,
   add,
   countOpenTasks,
-  remove
+  remove,
+  updateAvailability
 };

@@ -35,6 +35,10 @@ router.get(
   userController.getCurrentUser
 );
 
+// Habilidades propias: cada usuario consulta y edita sólo las suyas.
+router.get('/me/skills', authenticateToken, userController.getMySkills);
+router.put('/me/skills', authenticateToken, userController.updateMySkills);
+
 // Registro: solamente administradores.
 router.post(
   '/register',

@@ -32,7 +32,8 @@ jest.mock('../src/models/member.model', () => ({
   findByProject: jest.fn(),
   add: jest.fn(),
   countOpenTasks: jest.fn(),
-  remove: jest.fn()
+  remove: jest.fn(),
+  updateAvailability: jest.fn()
 }));
 jest.mock('../src/models/task.model', () => ({
   withTransaction: jest.fn(async (work) => work({})),
@@ -49,12 +50,18 @@ jest.mock('../src/models/task.model', () => ({
   deleteTask: jest.fn()
 }));
 jest.mock('../src/models/history.model', () => ({ register: jest.fn() }));
+jest.mock('../src/models/skill.model', () => ({
+  findByUser: jest.fn(),
+  findByUsers: jest.fn(async () => ({})),
+  replaceForUser: jest.fn()
+}));
 
 const pool = require('../src/config/database');
 const userModel = require('../src/models/user.model');
 const projectModel = require('../src/models/project.model');
 const memberModel = require('../src/models/member.model');
 const taskModel = require('../src/models/task.model');
+const skillModel = require('../src/models/skill.model');
 const app = require('../src/server');
 const { dateFromToday } = require('./helpers/testDb');
 
@@ -528,6 +535,39 @@ describe('Tareas', () => {
     expect(gone.status).toBe(404);
     expect(failed.status).toBe(500);
     expectNoLeak(failed);
+  });
+});
+
+describe('Habilidades y disponibilidad', () => {
+  test('falla al consultar o guardar habilidades responde 500 sin detalles', async () => {
+    skillModel.findByUser.mockRejectedValueOnce(dbError);
+    const read = await request(app).get('/api/users/me/skills').set(auth(USERS.member));
+
+    skillModel.replaceForUser.mockRejectedValueOnce(dbError);
+    const write = await request(app)
+      .put('/api/users/me/skills')
+      .set(auth(USERS.member))
+      .send({ skills: ['React'] });
+
+    expect(read.status).toBe(500);
+    expect(write.status).toBe(500);
+    expectNoLeak(read);
+    expectNoLeak(write);
+  });
+
+  test('falla al cambiar la disponibilidad responde 500 sin detalles', async () => {
+    memberModel.findById.mockResolvedValueOnce({
+      id: 30, project_id: 10, user_id: 3, name: 'Integrante', availability: 100
+    });
+    memberModel.findByUserAndProject.mockResolvedValueOnce(null);
+    memberModel.updateAvailability.mockRejectedValueOnce(dbError);
+    const res = await request(app)
+      .patch('/api/projects/10/members/30')
+      .set(auth(USERS.leader))
+      .send({ availability: 50 });
+
+    expect(res.status).toBe(500);
+    expectNoLeak(res);
   });
 });
 

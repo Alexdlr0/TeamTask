@@ -3,11 +3,13 @@ const projectModel = require('../models/project.model');
 const memberModel = require('../models/member.model');
 const userModel = require('../models/user.model');
 const historyModel = require('../models/history.model');
+const skillModel = require('../models/skill.model');
 const { parseId } = require('../validators/task.validator');
 const {
   validateCreateProject,
   validateUpdateProject,
-  validateAddMember
+  validateAddMember,
+  validateAvailabilityChange
 } = require('../validators/project.validator');
 
 const CLOSED_PROJECT_STATUSES = ['Completado', 'Cancelado'];
@@ -124,7 +126,14 @@ async function getProject(req, res) {
     }
 
     const { project, isLeader, membership } = visible;
-    const members = await memberModel.findByProject(project.id);
+    const rows = await memberModel.findByProject(project.id);
+    const skillsByUser = await skillModel.findByUsers(
+      rows.map((member) => member.user_id)
+    );
+    const members = rows.map((member) => ({
+      ...member,
+      skills: skillsByUser[member.user_id]
+    }));
 
     return res.status(200).json({
       project,
@@ -355,6 +364,94 @@ async function removeMember(req, res) {
   }
 }
 
+// PATCH /api/projects/:id/members/:memberId: cambia la disponibilidad
+// de un integrante. Puede hacerlo el líder (o un administrador) con
+// cualquiera, y cada integrante con la suya.
+async function updateMemberAvailability(req, res) {
+  try {
+    const memberId = parseId(req.params.memberId);
+
+    if (!memberId) {
+      return res.status(400).json({
+        message: 'El identificador del integrante no es válido.'
+      });
+    }
+
+    const visible = await loadVisibleProject(req, res);
+
+    if (!visible) {
+      return res;
+    }
+
+    const { project, isLeader, membership } = visible;
+    const member = await memberModel.findById(memberId);
+
+    if (!member || Number(member.project_id) !== Number(project.id)) {
+      return res.status(404).json({
+        message: 'El integrante no pertenece a este proyecto.'
+      });
+    }
+
+    const canManage = isLeader || req.user.role === 'admin';
+    const isSelf = membership !== null && membership.id === member.id;
+
+    if (!canManage && !isSelf) {
+      return res.status(403).json({
+        message: 'Sólo el líder o el propio integrante pueden cambiar su disponibilidad.'
+      });
+    }
+
+    const { errors, value } = validateAvailabilityChange(req.body);
+
+    if (errors) {
+      return res.status(400).json({
+        message: 'La disponibilidad no es válida.',
+        errors
+      });
+    }
+
+    if (Number(member.availability) === value.availability) {
+      return res.status(200).json({
+        message: 'La disponibilidad no tuvo cambios.',
+        member
+      });
+    }
+
+    const updated = await projectModel.withTransaction(async (db) => {
+      const changed = await memberModel.updateAvailability(
+        member.id,
+        value.availability,
+        db
+      );
+
+      await historyModel.register(
+        {
+          entityType: 'Project',
+          entityId: project.id,
+          userId: req.user.id,
+          action: 'UPDATE_AVAILABILITY',
+          details: {
+            memberId: member.id,
+            name: member.name,
+            from: Number(member.availability),
+            to: value.availability
+          }
+        },
+        db
+      );
+
+      return changed;
+    });
+
+    return res.status(200).json({
+      message: 'Disponibilidad actualizada correctamente.',
+      member: updated
+    });
+  } catch (error) {
+    return serverError(res, 'actualizar la disponibilidad', error);
+  }
+}
+
 module.exports = {
   createProject,
   listProjects,
@@ -362,5 +459,6 @@ module.exports = {
   getHistory,
   updateProject,
   addMember,
+  updateMemberAvailability,
   removeMember
 };
