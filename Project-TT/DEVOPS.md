@@ -186,82 +186,121 @@ El pipeline realiza las siguientes actividades:
 La integración continua se activa mediante
 push y pull request en las ramas configuradas.
 
-## Despliegue continuo (CD)
+## Despliegue continuo (CD) en Railway
 
-El archivo .github/workflows/deploy.yml
-despliega automáticamente cuando el CI termina
-con éxito en la rama main. También puede
-ejecutarse manualmente desde main.
+La aplicación de producción corre en Railway con dos servicios: la app
+(construida desde `Project-TT/Dockerfile`) y un MySQL administrado. Railway
+da la URL pública con HTTPS, así que en producción no se usa Caddy; el
+`compose.yaml` y el `Caddyfile` se conservan para levantar el mismo
+entorno en un servidor propio o en local.
 
-Para utilizarlo se requiere:
+El archivo `.github/workflows/deploy.yml` despliega automáticamente cuando
+el CI termina con éxito en `main` (también puede ejecutarse a mano desde
+`main` en la pestaña Actions):
 
-- Un servidor Linux.
-- Docker y Docker Compose.
-- Un runner autorizado de GitHub Actions.
-- Un entorno de producción protegido.
-- Variables de entorno de producción.
-- Verificación exitosa del CI del commit.
+1. Sube `Project-TT` a Railway con `railway up`.
+2. Railway construye la imagen de producción del `Dockerfile`.
+3. Al arrancar, el contenedor ejecuta `node scripts/initSchema.js`, que
+   crea las tablas que falten sin tocar los datos, y luego inicia el
+   servidor.
+4. El workflow comprueba `/api/health` en la URL pública.
 
-Las variables de producción se almacenarán en:
+### Configuración inicial (una sola vez)
 
-    /etc/teamtask/production.env
+En Railway:
 
-El archivo deberá tener permisos restringidos.
+1. Crear un proyecto vacío y agregar una base de datos **MySQL**
+   (New → Database → MySQL). Su nombre por omisión es `MySQL`.
+2. Agregar un servicio vacío (New → Empty Service) llamado `teamtask`.
+   **No** conectarlo al repositorio de GitHub: el despliegue lo hace el
+   workflow, sólo después de que el CI pasa.
+3. En el servicio `teamtask` → Variables, definir:
 
-## HTTPS
+   | Variable | Valor |
+   |---|---|
+   | `DB_HOST` | `${{MySQL.MYSQLHOST}}` |
+   | `DB_PORT` | `${{MySQL.MYSQLPORT}}` |
+   | `DB_USER` | `${{MySQL.MYSQLUSER}}` |
+   | `DB_PASSWORD` | `${{MySQL.MYSQLPASSWORD}}` |
+   | `DB_NAME` | `${{MySQL.MYSQLDATABASE}}` |
+   | `JWT_SECRET` | Valor nuevo y aleatorio: `openssl rand -hex 48` |
+   | `TRUST_PROXY` | `true` |
+   | `LOGIN_RATE_LIMIT` | `10` |
 
-Se proporciona un Caddyfile para configurar
-un proxy inverso y HTTPS.
+   `NODE_ENV=production` ya viene en la imagen y Railway define `PORT`.
+4. En el servicio `teamtask` → Settings → Networking → Generate Domain.
+5. En Project Settings → Tokens, crear un **token de proyecto** para el
+   entorno `production`.
 
-Su utilización requiere instalar Caddy,
-configurar un dominio público y establecer
-la variable TEAMTASK_DOMAIN.
+En GitHub (Settings → Environments → `production`):
+
+| Tipo | Nombre | Valor |
+|---|---|---|
+| Secret | `RAILWAY_TOKEN` | Token de proyecto del paso 5 |
+| Variable | `RAILWAY_SERVICE` | `teamtask` |
+| Variable | `TEAMTASK_URL` | `https://<dominio generado>.up.railway.app` |
+
+Después, ejecutar el workflow **TeamTask CD** a mano desde `main` (o
+fusionar a `main`).
+
+### Primer administrador en producción
+
+Los usuarios de demostración (`npm run seed:demo`) tienen contraseñas
+públicas y el script se niega a correr en producción. El primer
+administrador se crea con una contraseña propia, dentro del contenedor:
+
+    npm install --global @railway/cli
+    railway login
+    railway link            # elegir el proyecto y el servicio teamtask
+    railway ssh
+    node src/createAdmin.js
+
+Desde el panel, el administrador registra a los líderes e integrantes.
+Las credenciales para la evaluación se entregan por un medio privado,
+nunca en el repositorio.
+
+### Secretos
+
+- Ningún secreto está en el repositorio: los de producción viven en las
+  variables de Railway y en el entorno `production` de GitHub; el CI usa
+  valores de prueba que sólo sirven para su MySQL temporal.
+- `Project-TT/.env` llegó a versionarse en el pasado (commit `4fb457a`) y
+  se retiró en `9c032e7`. Su `JWT_SECRET` sólo se usó en equipos de
+  desarrollo y no se reutiliza: producción usa uno nuevo generado con
+  `openssl rand -hex 48`. Cada integrante debe cambiar también el
+  `JWT_SECRET` de su `.env` local.
+
+### Despliegue alternativo en servidor propio
+
+Con un servidor Linux con Docker, el mismo entorno se levanta con
+`docker compose --env-file <archivo> up -d --build --wait` y Caddy
+(`Caddyfile`, variable `TEAMTASK_DOMAIN`) como proxy inverso con HTTPS.
 
 ## Seguridad
 
 Las medidas de infraestructura incluyen:
 
-- Protección de variables de entorno.
+- Protección de variables de entorno (Railway y entorno `production`
+  de GitHub; `.env` excluido por `.gitignore` y `.dockerignore`).
 - Exclusión de credenciales del repositorio.
-- Separación de pruebas y producción.
-- Contenedor del backend sin privilegios root.
-- Base de datos sin puerto público.
-- Verificación de disponibilidad.
-- Configuración de HTTPS.
+- Separación de pruebas y producción (`teamtask_test`, `NODE_ENV=test`).
+- Contenedor del backend sin privilegios root (usuario `node`).
+- Base de datos sin puerto público (red privada de Railway; en Compose
+  sólo la app expone su puerto, y únicamente en `127.0.0.1`).
+- Verificación de disponibilidad (`/api/health`) antes y después de
+  cada despliegue.
+- HTTPS (dominio de Railway, o Caddy en servidor propio).
 
 ## Control de versiones
 
-Rama de trabajo:
-
-    Parte-Cristopher-Medina
-
-La integración de los cambios se realizará
-mediante un Pull Request hacia develop.
-
-Se recomienda requerir pruebas exitosas
-antes de autorizar la integración.
-
-## Evidencias pendientes de validación
-
-Ya validado: esquema completo en MySQL, pruebas
-de integración y pruebas E2E del flujo completo
-(localmente; en GitHub Actions al subir la rama).
-
-Pendiente:
-
-- Ejecución de Docker Compose en el servidor.
-- Cobertura mínima del 90 por ciento.
-- Runner self-hosted y /etc/teamtask/production.env.
-- Despliegue público y URL de producción.
+El equipo sigue Gitflow: `feature/*` → pull request a `develop` (con el CI
+en verde) → pull request de release de `develop` a `main`, que dispara
+el despliegue.
 
 ## Conclusión
 
-La configuración de infraestructura permite
-preparar un entorno reproducible para TeamTask.
-
-La integración continua facilita la detección
-de errores mediante pruebas automatizadas.
-
-El despliegue y la validación definitiva
-deberán realizarse en el entorno correspondiente,
-una vez integrados los módulos del equipo.
+La infraestructura permite levantar TeamTask de forma reproducible
+(Docker Compose en local, Railway en producción). El CI ejecuta las
+pruebas de integración con un umbral de cobertura del 90% y las E2E en
+cada push y pull request, y el CD sólo despliega en producción el commit
+de `main` que pasó el CI.

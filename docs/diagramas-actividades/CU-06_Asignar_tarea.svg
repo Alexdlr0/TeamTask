@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 750" width="1680" height="750">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#123b63" stroke-width="1"/></pattern>
+    <marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker>
+    <style>
+      text{font-family:"Segoe UI",Arial,Helvetica,sans-serif}
+      .ttl{font-size:26px;font-weight:700;fill:#ffffff}
+      .ll{fill:#35d4e6}
+      .lc{fill:#0c2e52;fill-opacity:.85;stroke:#35d4e6;stroke-width:2}
+      .lt{font-size:19px;font-weight:700;fill:#06223d;text-anchor:middle}
+      .n{fill:#0b3a63;stroke:#35d4e6;stroke-width:2}
+      .t{font-size:14px;fill:#ffffff;text-anchor:middle}
+      .dt{font-size:12px;fill:#ffffff;text-anchor:middle}
+      .g{font-size:13px;fill:#9eeaf3;font-weight:600}
+      .a{fill:none;stroke:#ffffff;stroke-width:2;marker-end:url(#ah)}
+      .st{fill:#ffffff}
+      .fo{fill:none;stroke:#ffffff;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1680" height="750" fill="#0a2440"/><rect width="1680" height="750" fill="url(#grid)"/>
+  <text class="ttl" x="20" y="38">Diagrama de actividades · CU-06 Asignar tarea</text>
+  <rect x="20" y="50" width="120" height="4" fill="#35d4e6"/>
+  <g transform="translate(20,70)">
+    <rect class="lc" x="150" y="0" width="1490" height="240"/><rect class="ll" x="0" y="0" width="150" height="240"/>
+    <rect class="lc" x="150" y="240" width="1490" height="280"/><rect class="ll" x="0" y="240" width="150" height="280"/>
+    <rect class="lc" x="150" y="520" width="1490" height="140"/><rect class="ll" x="0" y="520" width="150" height="140"/>
+    <text class="lt" x="75" y="116">Líder de</text><text class="lt" x="75" y="140">equipo</text>
+    <text class="lt" x="75" y="387">Sistema</text>
+    <text class="lt" x="75" y="597">Integrante</text>
+
+    <circle class="st" cx="190" cy="80" r="11"/>
+    <path class="a" d="M201 80H225"/>
+    <rect class="n" x="225" y="50" width="140" height="60" rx="14"/>
+    <text class="t" x="295" y="85">Elegir tarea</text>
+    <path class="a" d="M295 110V310"/>
+
+    <rect class="n" x="225" y="310" width="140" height="60" rx="14"/>
+    <text class="t"><tspan x="295" y="336">Consultar integrantes</tspan><tspan x="295" y="353">elegibles</tspan></text>
+    <path class="a" d="M365 340H396"/>
+    <polygon class="n" points="440,296 484,340 440,384 396,340"/>
+    <text class="dt"><tspan x="440" y="336">¿Hay</tspan><tspan x="440" y="350">elegibles?</tspan></text>
+
+    <path class="a" d="M440 384V435"/><text class="g" x="448" y="414">[No]</text>
+    <rect class="n" x="365" y="435" width="150" height="50" rx="14"/>
+    <text class="t"><tspan x="440" y="456">Avisar: no hay</tspan><tspan x="440" y="473">integrantes elegibles</tspan></text>
+    <path class="a" d="M515 460H546"/>
+    <circle class="fo" cx="560" cy="460" r="13"/><circle class="st" cx="560" cy="460" r="7"/>
+
+    <path class="a" d="M484 340H530"/><text class="g" x="490" y="330">[Sí]</text>
+    <rect class="n" x="530" y="305" width="150" height="70" rx="14"/>
+    <text class="t"><tspan x="605" y="328">Calcular carga y</tspan><tspan x="605" y="345">coincidencia de</tspan><tspan x="605" y="362">habilidades</tspan></text>
+    <path class="a" d="M680 340H715"/>
+    <rect class="n" x="715" y="310" width="150" height="60" rx="14"/>
+    <text class="t"><tspan x="790" y="336">Presentar</tspan><tspan x="790" y="353">recomendaciones</tspan></text>
+    <path class="a" d="M790 310V80H856"/>
+
+    <polygon class="n" points="900,36 944,80 900,124 856,80"/>
+    <text class="dt" x="900" y="84">¿Acepta?</text>
+    <path class="a" d="M944 80H1062"/><text class="g" x="952" y="70">[Sí]</text>
+    <path class="a" d="M900 124V180H910"/><text class="g" x="860" y="152">[No]</text>
+    <rect class="n" x="910" y="150" width="140" height="60" rx="14"/>
+    <text class="t"><tspan x="980" y="168">Elegir otro</tspan><tspan x="980" y="185">integrante y</tspan><tspan x="980" y="202">registrar motivo</tspan></text>
+    <path class="a" d="M1050 180H1080V98"/>
+    <polygon class="n" points="1080,62 1098,80 1080,98 1062,80"/>
+    <path class="a" d="M1098 80H1130"/>
+    <rect class="n" x="1130" y="50" width="150" height="60" rx="14"/>
+    <text class="t"><tspan x="1205" y="76">Confirmar</tspan><tspan x="1205" y="93">asignación</tspan></text>
+    <path class="a" d="M1205 110V296"/>
+
+    <polygon class="n" points="1205,296 1249,340 1205,384 1161,340"/>
+    <text class="dt"><tspan x="1205" y="336">¿Sigue sin</tspan><tspan x="1205" y="350">asignar?</tspan></text>
+    <path class="a" d="M1205 384V435"/><text class="g" x="1213" y="414">[No]</text>
+    <rect class="n" x="1130" y="435" width="150" height="50" rx="14"/>
+    <text class="t"><tspan x="1205" y="456">Avisar: la tarea</tspan><tspan x="1205" y="473">ya fue asignada</tspan></text>
+    <path class="a" d="M1280 460H1306"/>
+    <circle class="fo" cx="1320" cy="460" r="13"/><circle class="st" cx="1320" cy="460" r="7"/>
+
+    <path class="a" d="M1249 340H1290"/><text class="g" x="1255" y="330">[Sí]</text>
+    <rect class="n" x="1290" y="305" width="170" height="70" rx="14"/>
+    <text class="t"><tspan x="1375" y="328">Asociar tarea al</tspan><tspan x="1375" y="345">integrante y actualizar</tspan><tspan x="1375" y="362">carga e historial</tspan></text>
+    <path class="a" d="M1460 340H1490"/>
+    <rect class="n" x="1490" y="310" width="140" height="60" rx="14"/>
+    <text class="t"><tspan x="1560" y="336">Enviar</tspan><tspan x="1560" y="353">notificación</tspan></text>
+    <path class="a" d="M1560 370V560"/>
+
+    <rect class="n" x="1485" y="560" width="150" height="60" rx="14"/>
+    <text class="t"><tspan x="1560" y="586">Recibir notificación</tspan><tspan x="1560" y="603">de la tarea</tspan></text>
+    <path class="a" d="M1485 590H1454"/>
+    <circle class="fo" cx="1440" cy="590" r="13"/><circle class="st" cx="1440" cy="590" r="7"/>
+  </g>
+</svg>
