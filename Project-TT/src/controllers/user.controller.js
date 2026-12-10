@@ -211,6 +211,75 @@ async function getCurrentUser(req, res) {
 
 
 // GET /api/users/me/skills: habilidades del usuario autenticado.
+const MIN_PASSWORD_LENGTH = 8;
+// bcrypt sólo usa los primeros 72 bytes: más largo daría una falsa
+// sensación de seguridad.
+const MAX_PASSWORD_BYTES = 72;
+
+// PUT /api/users/me/password: cada usuario cambia sólo la suya y debe
+// confirmar la actual. Una contraseña actual incorrecta responde 400 (no
+// 401), porque la sesión sí es válida.
+async function changeMyPassword(req, res) {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+
+    if (typeof currentPassword !== 'string' || !currentPassword ||
+        typeof newPassword !== 'string') {
+      return res.status(400).json({
+        message: 'Escribe tu contraseña actual y la nueva.'
+      });
+    }
+
+    const errors = [];
+
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      errors.push(`La nueva contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+    }
+    if (Buffer.byteLength(newPassword, 'utf8') > MAX_PASSWORD_BYTES) {
+      errors.push(`La nueva contraseña no puede superar los ${MAX_PASSWORD_BYTES} bytes.`);
+    }
+    if (newPassword === currentPassword) {
+      errors.push('La nueva contraseña debe ser distinta de la actual.');
+    }
+    if (newPassword.trim().toLowerCase() === req.user.email.toLowerCase()) {
+      errors.push('La contraseña no puede ser tu correo.');
+    }
+
+    if (errors.length) {
+      return res.status(400).json({ message: 'La nueva contraseña no es válida.', errors });
+    }
+
+    const currentHash = await userModel.findPasswordHash(req.user.id);
+    const matches = currentHash && await bcrypt.compare(currentPassword, currentHash);
+
+    if (!matches) {
+      // Sólo estos intentos cuentan para el límite (ver user.routes.js).
+      res.locals.wrongPassword = true;
+
+      return res.status(400).json({
+        message: 'La contraseña actual no es correcta.'
+      });
+    }
+
+    const newHash = await bcrypt.hash(newPassword, 12);
+    const updated = await userModel.updatePassword(req.user.id, newHash, currentHash);
+
+    if (!updated) {
+      return res.status(409).json({
+        message: 'Tu contraseña cambió mientras tanto. Vuelve a intentarlo.'
+      });
+    }
+
+    return res.status(200).json({ message: 'Contraseña actualizada.' });
+  } catch (error) {
+    console.error('Error al cambiar la contraseña:', error.message);
+
+    return res.status(500).json({
+      message: 'Ocurrió un error al cambiar la contraseña.'
+    });
+  }
+}
+
 async function getMySkills(req, res) {
   try {
     const skills = await skillModel.findByUser(req.user.id);
@@ -258,5 +327,6 @@ module.exports = {
   loginUser,
   getCurrentUser,
   getMySkills,
-  updateMySkills
+  updateMySkills,
+  changeMyPassword
 };
