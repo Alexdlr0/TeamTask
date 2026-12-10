@@ -14,6 +14,7 @@
       <button type="button" id="homeBtn" class="btn btn-ghost nav-home">Inicio</button>
     </div>
     <div class="session">
+      <div id="notifArea"></div>
       <span id="currentUser" class="session-user"></span>
       <span id="currentRole" class="badge"></span>
       <button type="button" id="logoutBtn" class="btn btn-ghost">Cerrar sesión</button>
@@ -101,9 +102,33 @@
               <h1 id="detailName"></h1>
               <p id="detailDescription" class="muted"></p>
             </div>
-            <span id="detailStatus" class="badge"></span>
+            <div class="head-actions">
+              <span id="detailStatus" class="badge"></span>
+              <button type="button" id="editProjectBtn" class="btn btn-ghost btn-small" hidden>Editar proyecto</button>
+            </div>
           </div>
           <p class="muted" id="detailDates"></p>
+
+          <form id="projectEditForm" class="stack edit-form" novalidate hidden>
+            <label>Nombre<input name="name" id="editProjectName" required maxlength="120"></label>
+            <label>Descripción<textarea name="description" id="editProjectDescription" rows="2" maxlength="5000"></textarea></label>
+            <div class="row">
+              <label>Inicio<input type="date" name="start_date" id="editProjectStart" required></label>
+              <label>Fin<input type="date" name="end_date" id="editProjectEnd" required></label>
+              <label>Estado
+                <select name="status" id="editProjectStatus">
+                  <option>Activo</option>
+                  <option>En pausa</option>
+                  <option>Completado</option>
+                  <option>Cancelado</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="saveProjectBtn">Guardar cambios</button>
+              <button type="button" class="btn btn-ghost" id="cancelProjectEditBtn">Cancelar</button>
+            </div>
+          </form>
         </section>
 
         <div class="grid">
@@ -157,6 +182,45 @@
             </table>
           </div>
           <p id="emptyTasks" class="muted" hidden>Este proyecto aún no tiene tareas.</p>
+        </section>
+
+        <section class="panel task-detail" id="taskDetail" hidden aria-labelledby="taskDetailName">
+          <div class="panel-head">
+            <div>
+              <p class="muted small">Detalle de la tarea</p>
+              <h2 id="taskDetailName"></h2>
+            </div>
+            <div class="head-actions">
+              <button type="button" id="editTaskBtn" class="btn btn-ghost btn-small" hidden>Editar</button>
+              <button type="button" id="deleteTaskBtn" class="btn btn-danger btn-small" hidden>Borrar</button>
+              <button type="button" id="closeTaskBtn" class="btn btn-ghost btn-small" aria-label="Cerrar detalle">✕</button>
+            </div>
+          </div>
+          <p id="taskDetailDescription" class="task-description"></p>
+          <dl id="taskDetailFields" class="detail-grid"></dl>
+
+          <form id="taskEditForm" class="stack edit-form" novalidate hidden>
+            <label>Nombre<input name="name" id="editTaskName" required maxlength="150"></label>
+            <label>Descripción<textarea name="description" id="editTaskDescription" rows="3" required maxlength="5000"></textarea></label>
+            <div class="row">
+              <label>Prioridad
+                <select name="priority" id="editTaskPriority">
+                  <option>Baja</option>
+                  <option>Media</option>
+                  <option>Alta</option>
+                  <option>Crítica</option>
+                </select>
+              </label>
+              <label>Complejidad<input type="number" name="complexity" id="editTaskComplexity" min="1" max="10" required></label>
+              <label>Fecha límite<input type="date" name="deadline" id="editTaskDeadline" required></label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="saveTaskBtn">Guardar cambios</button>
+              <button type="button" class="btn btn-ghost" id="cancelTaskEditBtn">Cancelar</button>
+            </div>
+          </form>
+
+          <div id="taskExtras" class="task-extras"></div>
         </section>
 
         <section class="panel">
