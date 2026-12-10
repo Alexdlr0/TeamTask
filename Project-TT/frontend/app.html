@@ -31,6 +31,17 @@
         <p id="emptyProjects" class="muted" hidden>Aún no participas en ningún proyecto.</p>
       </section>
 
+      <section class="panel" id="profilePanel">
+        <h2>Mis habilidades</h2>
+        <p class="muted small">Ayudan al líder a elegir quién hace cada tarea.</p>
+        <ul id="skillList" class="chips" aria-label="Mis habilidades"></ul>
+        <p id="emptySkills" class="muted small" hidden>Aún no registras habilidades.</p>
+        <form id="skillForm" class="row" novalidate>
+          <input name="skill" id="skillInput" maxlength="50" placeholder="Ej. React, SQL, Diseño" aria-label="Nueva habilidad" required>
+          <button type="submit" class="btn btn-primary" id="addSkillBtn">Agregar</button>
+        </form>
+      </section>
+
       <section class="panel" id="newProjectPanel" hidden>
         <h2>Nuevo proyecto</h2>
         <form id="projectForm" class="stack" novalidate>

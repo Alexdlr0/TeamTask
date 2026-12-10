@@ -138,7 +138,7 @@ input:focus, textarea:focus, select:focus {
 
 .project-item.is-active { border-color: var(--primary); box-shadow: 0 0 0 3px var(--soft-blue); }
 
-.member-list li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.member-list > li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .member-list { margin-bottom: 12px; }
 .history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 320px; overflow-y: auto; }
 .history-list li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--border); }
@@ -227,8 +227,40 @@ table.tasks th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
 .edit-form { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
 .form-actions { display: flex; gap: 8px; }
 
-.member-list li { align-items: center; }
+.member-list > li { align-items: center; }
 .member-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.member-name { font-weight: 600; }
+.member-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.availability { flex-direction: row; align-items: center; gap: 4px; font-weight: 400; }
+.availability-input { width: 64px; padding: 4px 6px; text-align: right; }
+
+/* ---- Habilidades ---- */
+.chips { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chips--small { margin: 4px 0 0; gap: 4px; }
+.chips--small:empty { display: none; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #EEF2FF;
+  color: #3730A3;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.chips--small .chip { padding: 1px 8px; font-size: 0.72rem; }
+.chip-remove {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+}
+.chip-remove:hover, .chip-remove:focus-visible { color: var(--error); outline: none; }
 
 .task-link {
   padding: 0;
@@ -262,4 +294,5 @@ table.tasks tr.is-open td { background: #F5F3FF; }
   .panel-head { flex-direction: column; }
   .head-actions { justify-content: flex-start; }
   .form-actions .btn { flex: 1; }
+  .member-list > li { flex-wrap: wrap; }
 }

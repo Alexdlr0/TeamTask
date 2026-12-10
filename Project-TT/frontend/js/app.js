@@ -243,11 +243,39 @@
 
     members.forEach((member) => {
       const isLeader = member.user_id === project.leader_id;
-      const info = el('span', { class: 'member-info' }, [
-        el('span', { text: member.name + (isLeader ? ' (líder)' : '') }),
-        el('span', { class: 'muted small', text: member.email + ' · ' + member.availability + '% disponible' })
+      const canEditAvailability = permissions.canManage || member.id === permissions.memberId;
+      const availability = Math.round(Number(member.availability));
+
+      let availabilityNode;
+      if (canEditAvailability) {
+        const input = el('input', {
+          type: 'number',
+          min: '0',
+          max: '100',
+          step: '5',
+          value: String(availability),
+          class: 'availability-input',
+          'aria-label': 'Disponibilidad de ' + member.name + ' (%)'
+        });
+        input.addEventListener('change', () => changeAvailability(member, input));
+        availabilityNode = el('label', { class: 'availability' }, [
+          input,
+          el('span', { class: 'muted small', text: '% disponible' })
+        ]);
+      } else {
+        availabilityNode = el('span', { class: 'muted small', text: availability + '% disponible' });
+      }
+
+      const skills = el('ul', { class: 'chips chips--small', 'aria-label': 'Habilidades de ' + member.name },
+        (member.skills || []).map((skill) => el('li', { class: 'chip', text: skill })));
+
+      const info = el('div', { class: 'member-info' }, [
+        el('span', { class: 'member-name', text: member.name + (isLeader ? ' (líder)' : '') }),
+        el('span', { class: 'muted small', text: member.email }),
+        skills
       ]);
-      const item = el('li', { dataset: { memberId: String(member.id) } }, [info]);
+      const actions = el('div', { class: 'member-actions' }, [availabilityNode]);
+      const item = el('li', { dataset: { memberId: String(member.id) } }, [info, actions]);
 
       if (permissions.canManage && !isLeader) {
         const remove = el('button', {
@@ -257,11 +285,68 @@
           'aria-label': 'Quitar a ' + member.name + ' del proyecto'
         });
         remove.addEventListener('click', () => removeMember(member));
-        item.appendChild(remove);
+        actions.appendChild(remove);
       }
 
       memberList.appendChild(item);
     });
+  }
+
+  async function changeAvailability(member, input) {
+    const value = Number(input.value);
+    if (input.value === '' || !Number.isFinite(value) || value < 0 || value > 100) {
+      notify('La disponibilidad debe ser un número entre 0 y 100.', true);
+      input.value = String(Math.round(Number(member.availability)));
+      return;
+    }
+
+    try {
+      const result = await api('/api/projects/' + current.project.id + '/members/' + member.id, {
+        method: 'PATCH',
+        body: { availability: value }
+      });
+      notify(result.message || 'Disponibilidad actualizada correctamente.');
+    } catch (err) {
+      notify(err.message, true);
+    }
+    await refresh();
+  }
+
+  // ---- Mis habilidades ----------------------------------------------------
+
+  let mySkills = [];
+
+  function renderMySkills() {
+    const list = $('skillList');
+    list.replaceChildren();
+    $('emptySkills').hidden = mySkills.length > 0;
+
+    mySkills.forEach((skill) => {
+      const remove = el('button', {
+        type: 'button',
+        class: 'chip-remove',
+        text: '×',
+        'aria-label': 'Quitar habilidad ' + skill
+      });
+      remove.addEventListener('click', () => {
+        saveSkills(mySkills.filter((s) => s !== skill)).catch((err) => notify(err.message, true));
+      });
+      list.appendChild(el('li', { class: 'chip' }, [el('span', { text: skill }), remove]));
+    });
+  }
+
+  async function loadMySkills() {
+    const { skills } = await api('/api/users/me/skills');
+    mySkills = skills;
+    renderMySkills();
+  }
+
+  async function saveSkills(skills) {
+    const result = await api('/api/users/me/skills', { method: 'PUT', body: { skills: skills } });
+    mySkills = result.skills;
+    renderMySkills();
+    // Las habilidades se ven también en la lista de integrantes.
+    if (current) await refresh();
   }
 
   async function removeMember(member) {
@@ -305,6 +390,9 @@
           ? 'agregó a ' + added.name + ' al proyecto'
           : 'agregó un integrante al proyecto';
       }
+      case 'UPDATE_AVAILABILITY':
+        return 'cambió la disponibilidad de ' + (details.name || 'un integrante') +
+          ' de ' + Math.round(details.from) + '% a ' + Math.round(details.to) + '%';
       case 'REMOVE_MEMBER':
         return 'quitó a ' + (details.name || 'un integrante') + ' del proyecto' +
           (details.unassignedTasks ? ' (' + details.unassignedTasks + ' tarea(s) sin asignar)' : '');
@@ -662,6 +750,20 @@
     await loadProjects(current.project.id);
   });
 
+  handleSubmit($('skillForm'), async (data) => {
+    const skill = (data.skill || '').trim().replace(/\s+/g, ' ');
+    if (!skill) return;
+    const repeated = mySkills.some((s) => s.toLocaleLowerCase('es') === skill.toLocaleLowerCase('es'));
+    if (repeated) {
+      $('skillForm').reset();
+      notify('Ya tienes registrada la habilidad "' + skill + '".');
+      return;
+    }
+    await saveSkills(mySkills.concat(skill));
+    $('skillForm').reset();
+    notify('Habilidad agregada.');
+  });
+
   handleSubmit($('registerForm'), async (data) => {
     await api('/api/users/register', { method: 'POST', body: data });
     $('registerForm').reset();
@@ -685,4 +787,5 @@
   loadProjects()
     .then(showHome)
     .catch((err) => notify(err.message, true));
+  loadMySkills().catch((err) => notify(err.message, true));
 })();
