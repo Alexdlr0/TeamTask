@@ -50,6 +50,15 @@ jest.mock('../src/models/task.model', () => ({
   deleteTask: jest.fn()
 }));
 jest.mock('../src/models/history.model', () => ({ register: jest.fn() }));
+jest.mock('../src/models/notification.model', () => ({
+  REMINDER_DAYS: 2,
+  notifyUsers: jest.fn(),
+  findByUser: jest.fn(),
+  countUnread: jest.fn(),
+  markRead: jest.fn(),
+  markAllRead: jest.fn(),
+  findReminders: jest.fn()
+}));
 jest.mock('../src/models/comment.model', () => ({
   findByTask: jest.fn(),
   findByIdInTask: jest.fn(),
@@ -74,6 +83,7 @@ const taskModel = require('../src/models/task.model');
 const skillModel = require('../src/models/skill.model');
 const summaryModel = require('../src/models/summary.model');
 const commentModel = require('../src/models/comment.model');
+const notificationModel = require('../src/models/notification.model');
 const app = require('../src/server');
 const { dateFromToday } = require('./helpers/testDb');
 
@@ -547,6 +557,24 @@ describe('Tareas', () => {
     expect(gone.status).toBe(404);
     expect(failed.status).toBe(500);
     expectNoLeak(failed);
+  });
+});
+
+describe('Notificaciones', () => {
+  test('fallas al consultar o marcar responden 500 sin detalles', async () => {
+    notificationModel.findByUser.mockRejectedValueOnce(dbError);
+    const list = await request(app).get('/api/notifications').set(auth(USERS.member));
+
+    notificationModel.markRead.mockRejectedValueOnce(dbError);
+    const one = await request(app).patch('/api/notifications/1/read').set(auth(USERS.member));
+
+    notificationModel.markAllRead.mockRejectedValueOnce(dbError);
+    const all = await request(app).post('/api/notifications/read-all').set(auth(USERS.member));
+
+    for (const res of [list, one, all]) {
+      expect(res.status).toBe(500);
+      expectNoLeak(res);
+    }
   });
 });
 

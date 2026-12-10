@@ -118,6 +118,11 @@ jest.mock('../src/models/history.model', () => ({
   }
 }));
 
+// Las notificaciones se prueban contra MySQL en notification.integration.
+jest.mock('../src/models/notification.model', () => ({
+  notifyUsers: async () => 0
+}));
+
 const app = require('../src/server');
 const taskModel = require('../src/models/task.model');
 
