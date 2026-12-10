@@ -105,6 +105,9 @@ a { color: inherit; }
 
 /* Maqueta del tablero */
 .hero-visual { position: relative; }
+/* El halo de la maqueta se sale 30 px por lado: se recorta en horizontal
+   para que en celular no aparezca desplazamiento lateral. */
+.hero { overflow-x: clip; }
 .hero-visual::before {
   content: "";
   position: absolute;

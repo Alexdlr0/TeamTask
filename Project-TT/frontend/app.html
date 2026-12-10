@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Inicio | TeamTask</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#635BFF">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -21,6 +25,7 @@
     </div>
   </header>
 
+  <div id="loadingBar" class="loading-bar" role="progressbar" aria-label="Cargando" hidden></div>
   <div id="globalMessage" class="toast" role="status" aria-live="polite" hidden></div>
 
   <main class="layout">
@@ -164,8 +169,12 @@
             <h2>Integrantes</h2>
             <ul id="memberList" class="member-list"></ul>
             <form id="memberForm" class="row" novalidate hidden>
-              <input type="email" name="email" id="memberEmail" placeholder="correo@ejemplo.com" required aria-label="Correo del integrante">
-              <input type="number" name="availability" id="memberAvailability" min="0" max="100" value="100" aria-label="Disponibilidad (%)">
+              <label class="grow">Correo del integrante
+                <input type="email" name="email" id="memberEmail" placeholder="correo@ejemplo.com" required>
+              </label>
+              <label class="narrow">Disponibilidad (%)
+                <input type="number" name="availability" id="memberAvailability" min="0" max="100" value="100">
+              </label>
               <button type="submit" class="btn btn-primary" id="addMemberBtn">Agregar</button>
             </form>
           </section>

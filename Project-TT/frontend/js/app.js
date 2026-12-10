@@ -65,7 +65,41 @@
   // Cliente de la API: agrega el token y cierra la sesión si expira.
   // Opciones: body (JSON), file + headers (subir bytes de un archivo) y
   // blob: true (descargar un archivo; devuelve un Blob).
+  // quiet: true para consultas en segundo plano (sin barra de carga).
   async function api(path, options) {
+    if (options && options.quiet) return request(path, options);
+
+    startLoading();
+    try {
+      return await request(path, options);
+    } finally {
+      stopLoading();
+    }
+  }
+
+  // Barra de carga: sólo aparece si alguna consulta tarda más de 250 ms,
+  // para que no parpadee en conexiones rápidas.
+  let pending = 0;
+  let loadingTimer = null;
+  function startLoading() {
+    pending += 1;
+    if (pending === 1) {
+      loadingTimer = setTimeout(() => {
+        $('loadingBar').hidden = false;
+        document.querySelector('main').setAttribute('aria-busy', 'true');
+      }, 250);
+    }
+  }
+  function stopLoading() {
+    pending -= 1;
+    if (pending === 0) {
+      clearTimeout(loadingTimer);
+      $('loadingBar').hidden = true;
+      document.querySelector('main').removeAttribute('aria-busy');
+    }
+  }
+
+  async function request(path, options) {
     const opts = options || {};
     const response = await fetch(path, {
       method: opts.method || 'GET',
@@ -120,12 +154,25 @@
   $('currentRole').textContent = { admin: 'Administrador', leader: 'Líder', member: 'Integrante' }[user.role] || user.role;
   $('logoutBtn').addEventListener('click', logout);
   $('newProjectPanel').hidden = !canCreateProjects;
+  $('emptyProjects').textContent = canCreateProjects
+    ? 'Aún no tienes proyectos. Crea el primero con el formulario "Nuevo proyecto".'
+    : 'Aún no participas en ningún proyecto. Cuando un líder te agregue, aparecerá aquí.';
   $('registerPanel').hidden = user.role !== 'admin';
   $('projectStart').value = todayISO(0);
   $('projectEnd').value = todayISO(30);
   $('welcomeTitle').textContent = 'Hola, ' + user.name.split(' ')[0];
+  // En pantallas angostas el contenido queda debajo de la barra lateral:
+  // al abrir algo se desplaza hasta ahí para que se note el cambio.
+  function revealOnMobile(id) {
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      $(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
   $('homeBtn').addEventListener('click', () => {
-    showHome().catch((err) => notify(err.message, true));
+    showHome()
+      .then(() => revealOnMobile('homeView'))
+      .catch((err) => notify(err.message, true));
   });
 
   // ---- Inicio -------------------------------------------------------------
@@ -194,7 +241,9 @@
         el('span', { class: 'muted', text: project.status })
       ]);
       button.addEventListener('click', () => {
-        openProject(project.id).catch((err) => notify(err.message, true));
+        openProject(project.id)
+          .then(() => revealOnMobile('projectDetail'))
+          .catch((err) => notify(err.message, true));
       });
       list.appendChild(el('li', {}, [button]));
     });
@@ -524,6 +573,9 @@
     $('emptyTasks').hidden = tasks.length > 0;
 
     const { canManage, memberId } = current.permissions;
+    $('emptyTasks').textContent = canManage
+      ? 'Este proyecto aún no tiene tareas. Crea la primera con el formulario "Nueva tarea".'
+      : 'Este proyecto aún no tiene tareas. Cuando el líder las cree aparecerán aquí.';
 
     tasks.forEach((task) => {
       // Responsable: el líder puede asignar; los demás sólo lo ven.
@@ -584,6 +636,10 @@
         assigneeCell,
         statusCell
       ]);
+      // En celular la tabla se muestra como tarjetas; cada dato lleva su
+      // etiqueta (ver table.tasks en app.css).
+      ['Tarea', 'Prioridad', 'Complejidad', 'Fecha límite', 'Responsable', 'Estado']
+        .forEach((label, index) => row.children[index].setAttribute('data-label', label));
       rows.appendChild(row);
     });
   }
@@ -914,6 +970,7 @@
     goTo: async (projectId, taskId) => {
       await openProject(projectId);
       if (taskId) openTask(taskId);
+      else revealOnMobile('projectDetail');
     }
   });
 
