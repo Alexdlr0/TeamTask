@@ -35,8 +35,30 @@ async function createUser({ name, email, passwordHash, role }) {
   return findById(result.insertId);
 }
 
+async function findPasswordHash(id) {
+  const [rows] = await pool.execute(
+    'SELECT password_hash FROM users WHERE id = ? LIMIT 1',
+    [id]
+  );
+
+  return rows[0] ? rows[0].password_hash : null;
+}
+
+// Sólo cambia la contraseña si sigue siendo la que se verificó
+// (previousHash): si dos cambios llegan a la vez, sólo uno gana.
+async function updatePassword(id, passwordHash, previousHash) {
+  const [result] = await pool.execute(
+    'UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?',
+    [passwordHash, id, previousHash]
+  );
+
+  return result.affectedRows === 1;
+}
+
 module.exports = {
   findByEmail,
   findById,
-  createUser
+  createUser,
+  findPasswordHash,
+  updatePassword
 };

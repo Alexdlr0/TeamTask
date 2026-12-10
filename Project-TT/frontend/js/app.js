@@ -950,6 +950,33 @@
     notify('Habilidad agregada.');
   });
 
+  // ---- Mi cuenta: cambiar contraseña ---------------------------------------
+
+  $('accountEmail').textContent = 'Sesión iniciada como ' + user.email;
+
+  handleSubmit($('passwordForm'), async (data) => {
+    if (!data.currentPassword || !data.newPassword) {
+      notify('Escribe tu contraseña actual y la nueva.', true);
+      return;
+    }
+    if (data.newPassword.length < 8) {
+      notify('La nueva contraseña debe tener al menos 8 caracteres.', true);
+      return;
+    }
+    if (data.newPassword !== data.confirmPassword) {
+      notify('La confirmación no coincide con la nueva contraseña.', true);
+      $('confirmPassword').focus();
+      return;
+    }
+    await api('/api/users/me/password', {
+      method: 'PUT',
+      body: { currentPassword: data.currentPassword, newPassword: data.newPassword }
+    });
+    $('passwordForm').reset();
+    $('passwordDetails').open = false;
+    notify('Contraseña actualizada. Úsala la próxima vez que inicies sesión.');
+  });
+
   handleSubmit($('registerForm'), async (data) => {
     await api('/api/users/register', { method: 'POST', body: data });
     $('registerForm').reset();
