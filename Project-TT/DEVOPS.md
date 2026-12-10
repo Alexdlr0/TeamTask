@@ -259,6 +259,21 @@ administrador se crea con una contraseña propia, dentro del contenedor:
     railway ssh
     node src/createAdmin.js
 
+Si la red bloquea SSH (puerto 22), el administrador se crea al desplegar
+con variables de entorno, que `src/bootstrapAdmin.js` lee al arrancar:
+
+    railway variable set --service teamtask --skip-deploys ADMIN_EMAIL=<correo> ADMIN_NAME=<nombre>
+    railway variable set --service teamtask --stdin ADMIN_PASSWORD
+
+(`--stdin` evita que la contraseña quede en el historial de la terminal.)
+Sólo actúa si la base no tiene usuarios y nunca imprime la contraseña.
+Railway redespliega al cambiar variables; al ver en los registros
+(`railway logs`) "Administrador inicial creado", borrar las tres variables:
+
+    railway variable delete --service teamtask ADMIN_EMAIL
+    railway variable delete --service teamtask ADMIN_PASSWORD
+    railway variable delete --service teamtask ADMIN_NAME
+
 Desde el panel, el administrador registra a los líderes e integrantes.
 Las credenciales para la evaluación se entregan por un medio privado,
 nunca en el repositorio.
