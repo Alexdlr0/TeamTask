@@ -16,7 +16,9 @@ jest.mock('../src/config/database', () => ({
 jest.mock('../src/models/user.model', () => ({
   findById: jest.fn(),
   findByEmail: jest.fn(),
-  createUser: jest.fn()
+  createUser: jest.fn(),
+  findPasswordHash: jest.fn(),
+  updatePassword: jest.fn()
 }));
 jest.mock('../src/models/project.model', () => ({
   withTransaction: jest.fn(async (work) => work({})),
@@ -326,6 +328,33 @@ describe('Usuarios', () => {
     const res = await request(app).get('/api/users/me').set(auth(USERS.member));
     expect(res.status).toBe(500);
     expectNoLeak(res);
+  });
+});
+
+describe('Cambiar contraseña', () => {
+  const body = { currentPassword: 'Actual-Segura-1', newPassword: 'Nueva-Segura-1' };
+
+  test('una falla de base de datos responde 500 sin detalles', async () => {
+    userModel.findPasswordHash.mockRejectedValueOnce(dbError);
+    const res = await request(app).put('/api/users/me/password').set(auth(USERS.member)).send(body);
+
+    expect(res.status).toBe(500);
+    expectNoLeak(res);
+  });
+
+  test('si la contraseña cambió al mismo tiempo responde 409', async () => {
+    userModel.findPasswordHash.mockResolvedValueOnce(await bcrypt.hash(body.currentPassword, 4));
+    userModel.updatePassword.mockResolvedValueOnce(false);
+    const res = await request(app).put('/api/users/me/password').set(auth(USERS.member)).send(body);
+
+    expect(res.status).toBe(409);
+  });
+
+  test('si el usuario no tiene contraseña registrada responde 400', async () => {
+    userModel.findPasswordHash.mockResolvedValueOnce(null);
+    const res = await request(app).put('/api/users/me/password').set(auth(USERS.member)).send(body);
+
+    expect(res.status).toBe(400);
   });
 });
 

@@ -47,6 +47,27 @@
         </form>
       </section>
 
+      <section class="panel" id="accountPanel">
+        <h2>Mi cuenta</h2>
+        <p class="muted small" id="accountEmail"></p>
+        <details id="passwordDetails" class="account-details">
+          <summary>Cambiar contraseña</summary>
+          <form id="passwordForm" class="stack" novalidate>
+            <label>Contraseña actual
+              <input type="password" name="currentPassword" id="currentPassword" autocomplete="current-password" required>
+            </label>
+            <label>Nueva contraseña
+              <input type="password" name="newPassword" id="newPassword" autocomplete="new-password" minlength="8" required aria-describedby="passwordHint">
+            </label>
+            <label>Confirmar nueva contraseña
+              <input type="password" name="confirmPassword" id="confirmPassword" autocomplete="new-password" minlength="8" required>
+            </label>
+            <p id="passwordHint" class="muted small">Mínimo 8 caracteres. Usa una frase o combina letras, números y símbolos.</p>
+            <button type="submit" class="btn btn-primary" id="changePasswordBtn">Cambiar contraseña</button>
+          </form>
+        </details>
+      </section>
+
       <section class="panel" id="newProjectPanel" hidden>
         <h2>Nuevo proyecto</h2>
         <form id="projectForm" class="stack" novalidate>

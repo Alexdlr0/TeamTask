@@ -39,6 +39,29 @@ router.get(
 router.get('/me/skills', authenticateToken, userController.getMySkills);
 router.put('/me/skills', authenticateToken, userController.updateMySkills);
 
+// Cambiar la contraseña propia. Con una sesión robada no se puede adivinar
+// la actual a fuerza de intentos: máximo de intentos con la contraseña
+// actual incorrecta, por usuario (los errores de validación no cuentan).
+const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: Number(process.env.PASSWORD_RATE_LIMIT) || 5,
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (req, res) => !res.locals.wrongPassword,
+  keyGenerator: (req) => `user-${req.user.id}`,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    message: 'Demasiados intentos para cambiar la contraseña. Inténtalo más tarde.'
+  }
+});
+
+router.put(
+  '/me/password',
+  authenticateToken,
+  passwordLimiter,
+  userController.changeMyPassword
+);
+
 // Registro: solamente administradores.
 router.post(
   '/register',
