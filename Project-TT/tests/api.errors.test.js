@@ -59,6 +59,13 @@ jest.mock('../src/models/notification.model', () => ({
   markAllRead: jest.fn(),
   findReminders: jest.fn()
 }));
+jest.mock('../src/models/attachment.model', () => ({
+  findByTask: jest.fn(),
+  countByTask: jest.fn(),
+  findByIdInTask: jest.fn(),
+  create: jest.fn(),
+  remove: jest.fn()
+}));
 jest.mock('../src/models/comment.model', () => ({
   findByTask: jest.fn(),
   findByIdInTask: jest.fn(),
@@ -84,6 +91,7 @@ const skillModel = require('../src/models/skill.model');
 const summaryModel = require('../src/models/summary.model');
 const commentModel = require('../src/models/comment.model');
 const notificationModel = require('../src/models/notification.model');
+const attachmentModel = require('../src/models/attachment.model');
 const app = require('../src/server');
 const { dateFromToday } = require('./helpers/testDb');
 
@@ -557,6 +565,53 @@ describe('Tareas', () => {
     expect(gone.status).toBe(404);
     expect(failed.status).toBe(500);
     expectNoLeak(failed);
+  });
+});
+
+describe('Adjuntos', () => {
+  const url = '/api/projects/10/tasks/20/attachments';
+  const task = { id: 20, project_id: 10, name: 'T', status: 'Pendiente', assigned_to: null };
+  const file = { id: 7, task_id: 20, user_id: 3, user_name: 'Integrante', file_name: 'a.pdf' };
+
+  function withTask() {
+    taskModel.findByIdInProject.mockResolvedValueOnce({ ...task });
+  }
+
+  test('fallas al listar, subir, descargar o borrar responden 500 sin detalles', async () => {
+    withTask();
+    attachmentModel.findByTask.mockRejectedValueOnce(dbError);
+    const list = await request(app).get(url).set(auth(USERS.leader));
+
+    withTask();
+    attachmentModel.countByTask.mockRejectedValueOnce(dbError);
+    const upload = await request(app)
+      .post(url)
+      .set(auth(USERS.leader))
+      .set('Content-Type', 'application/octet-stream')
+      .set('X-File-Name', 'a.pdf')
+      .send(Buffer.from('%PDF-1.7'));
+
+    withTask();
+    attachmentModel.findByIdInTask.mockRejectedValueOnce(dbError);
+    const download = await request(app).get(`${url}/7`).set(auth(USERS.leader));
+
+    withTask();
+    attachmentModel.findByIdInTask.mockRejectedValueOnce(dbError);
+    const remove = await request(app).delete(`${url}/7`).set(auth(USERS.leader));
+
+    for (const res of [list, upload, download, remove]) {
+      expect(res.status).toBe(500);
+      expectNoLeak(res);
+    }
+  });
+
+  test('si otro lo borró al mismo tiempo responde 404', async () => {
+    withTask();
+    attachmentModel.findByIdInTask.mockResolvedValueOnce({ ...file });
+    attachmentModel.remove.mockResolvedValueOnce(false);
+    const res = await request(app).delete(`${url}/7`).set(auth(USERS.leader));
+
+    expect(res.status).toBe(404);
   });
 });
 

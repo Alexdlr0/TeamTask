@@ -38,6 +38,7 @@ Requisitos: Node.js 22 y MySQL 8.4 (o Docker, ver [DEVOPS.md](Project-TT/DEVOPS.
    mysql --default-character-set=utf8mb4 -u root -p < db/createUserSkillsTable.sql
    mysql --default-character-set=utf8mb4 -u root -p < db/createTaskCommentsTable.sql
    mysql --default-character-set=utf8mb4 -u root -p < db/createNotificationsTable.sql
+   mysql --default-character-set=utf8mb4 -u root -p < db/createTaskAttachmentsTable.sql
    ```
 
 2. Copiar `.env.example` a `.env` y llenar los datos de MySQL y un `JWT_SECRET` largo y aleatorio. El archivo `.env` nunca se sube a GitHub.
