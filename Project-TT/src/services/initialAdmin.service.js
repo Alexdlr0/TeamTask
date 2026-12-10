@@ -32,9 +32,13 @@ function validateInitialAdmin({ name, email, password } = {}) {
   return { value: { name: cleanName, email: cleanEmail, password } };
 }
 
-// Devuelve { created: true, admin } o { created: false } si ya hay
-// usuarios. Lanza un error si los datos no son válidos.
-async function createInitialAdmin(input, db = pool) {
+// Devuelve { created: true, admin } o { created: false, reason }.
+// Por omisión sólo crea el administrador con la base vacía
+// (reason: 'users'). Con allowExisting también lo crea si ya hay otros
+// usuarios, pero nunca toca una cuenta existente: si el correo ya está
+// registrado no hace nada (reason: 'email').
+// Lanza un error si los datos no son válidos.
+async function createInitialAdmin(input, db = pool, { allowExisting = false } = {}) {
   const { errors, value } = validateInitialAdmin(input);
 
   if (errors) {
@@ -50,14 +54,17 @@ async function createInitialAdmin(input, db = pool) {
     await connection.beginTransaction();
 
     // FOR UPDATE: si dos instancias arrancan a la vez, sólo una crea el
-    // administrador; la otra espera y encuentra que ya hay usuarios.
-    const [rows] = await connection.execute(
-      'SELECT COUNT(*) AS total FROM users FOR UPDATE'
-    );
+    // administrador; la otra espera y lo encuentra ya creado.
+    const [rows] = allowExisting
+      ? await connection.execute(
+        'SELECT COUNT(*) AS total FROM users WHERE email = ? FOR UPDATE',
+        [value.email]
+      )
+      : await connection.execute('SELECT COUNT(*) AS total FROM users FOR UPDATE');
 
     if (Number(rows[0].total) > 0) {
       await connection.rollback();
-      return { created: false };
+      return { created: false, reason: allowExisting ? 'email' : 'users' };
     }
 
     const [result] = await connection.execute(

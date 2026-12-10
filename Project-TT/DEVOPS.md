@@ -266,13 +266,17 @@ con variables de entorno, que `src/bootstrapAdmin.js` lee al arrancar:
     railway variable set --service teamtask --stdin ADMIN_PASSWORD
 
 (`--stdin` evita que la contraseña quede en el historial de la terminal.)
-Sólo actúa si la base no tiene usuarios y nunca imprime la contraseña.
+Por omisión sólo actúa si la base no tiene usuarios. Para agregar un
+administrador cuando ya hay otros usuarios, definir también
+`ADMIN_ALLOW_EXISTING=true`: lo crea sólo si ese correo no está registrado
+y nunca modifica una cuenta existente. Nunca imprime la contraseña.
 Railway redespliega al cambiar variables; al ver en los registros
-(`railway logs`) "Administrador inicial creado", borrar las tres variables:
+(`railway logs`) "Administrador inicial creado", borrar las variables:
 
     railway variable delete --service teamtask ADMIN_EMAIL
     railway variable delete --service teamtask ADMIN_PASSWORD
     railway variable delete --service teamtask ADMIN_NAME
+    railway variable delete --service teamtask ADMIN_ALLOW_EXISTING
 
 Desde el panel, el administrador registra a los líderes e integrantes.
 Las credenciales para la evaluación se entregan por un medio privado,
