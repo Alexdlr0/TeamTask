@@ -197,10 +197,11 @@
   }
 
   async function openProject(projectId) {
-    const [detail, tasksResponse, historyResponse] = await Promise.all([
+    const [detail, tasksResponse, historyResponse, summaryResponse] = await Promise.all([
       api('/api/projects/' + projectId),
       api('/api/projects/' + projectId + '/tasks'),
-      api('/api/projects/' + projectId + '/history')
+      api('/api/projects/' + projectId + '/history'),
+      api('/api/projects/' + projectId + '/summary')
     ]);
 
     // Al cambiar de proyecto se cierran el detalle y los formularios.
@@ -229,6 +230,7 @@
     $('editTaskDeadline').max = project.end_date;
 
     renderMembers(members, project, permissions);
+    renderSummary(summaryResponse.summary);
     renderTasks(tasksResponse.tasks);
     renderHistory(historyResponse.history);
 
@@ -289,6 +291,65 @@
       }
 
       memberList.appendChild(item);
+    });
+  }
+
+  // ---- Avance y carga de trabajo -----------------------------------------
+
+  function renderSummary(summary) {
+    const { tasks } = summary;
+
+    $('progressValue').textContent = summary.progress + '%';
+    $('progressText').textContent = tasks.total === 0
+      ? 'Aún no hay tareas en este proyecto.'
+      : tasks.completed + ' de ' + tasks.total + ' tareas completadas · ' +
+        summary.weightedProgress + '% de la complejidad total';
+    $('progressFill').style.width = summary.progress + '%';
+    $('progressBar').setAttribute('aria-valuenow', String(summary.progress));
+
+    const counts = $('statusCounts');
+    counts.replaceChildren();
+    [
+      ['Pendiente', tasks.pending, 'pending'],
+      ['En progreso', tasks.inProgress, 'progress'],
+      ['Bloqueada', tasks.blocked, 'blocked'],
+      ['Completada', tasks.completed, 'done']
+    ].forEach(([label, value, key]) => {
+      counts.appendChild(el('li', { class: 'status-count status-count--' + key }, [
+        el('strong', { text: String(value) }),
+        el('span', { text: label })
+      ]));
+    });
+
+    const alerts = [];
+    if (tasks.overdue > 0) alerts.push(tasks.overdue + ' tarea(s) vencida(s)');
+    if (tasks.unassigned > 0) alerts.push(tasks.unassigned + ' tarea(s) abierta(s) sin responsable');
+    $('progressAlerts').hidden = alerts.length === 0;
+    $('progressAlerts').textContent = alerts.length ? '⚠ ' + alerts.join(' · ') : '';
+
+    const list = $('workloadList');
+    list.replaceChildren();
+    const maxWorkload = Math.max(10, ...summary.members.map((m) => m.workload));
+
+    summary.members.forEach((member) => {
+      const fill = el('div', { class: 'workload-fill' + (member.workload > member.availability / 10 ? ' is-high' : '') });
+      fill.style.width = Math.round((member.workload * 100) / maxWorkload) + '%';
+
+      list.appendChild(el('li', { dataset: { memberId: String(member.memberId) } }, [
+        el('div', { class: 'workload-head' }, [
+          el('strong', { text: member.name }),
+          el('span', {
+            class: 'muted small',
+            text: member.workload + ' pts · ' + member.openTasks + ' abierta(s) · ' +
+              member.completedTasks + ' completada(s) · participación ' + member.participation + '%'
+          })
+        ]),
+        el('div', {
+          class: 'workload-bar',
+          role: 'img',
+          'aria-label': 'Carga de ' + member.name + ': ' + member.workload + ' puntos'
+        }, [fill])
+      ]));
     });
   }
 
@@ -568,11 +629,66 @@
       list.appendChild(el('div', {}, [el('dt', { text: label }), el('dd', { text: value })]));
     });
 
+    const canRecommend = canManage && !closed && task.status !== 'Completada';
+    $('taskRecommend').hidden = !canRecommend;
+    if (canRecommend) {
+      loadRecommendations(task).catch((err) => notify(err.message, true));
+    }
+
     // Punto de extensión: otros módulos (comentarios, notificaciones,
     // adjuntos) dibujan su contenido en #taskExtras al recibir este evento.
     document.dispatchEvent(new CustomEvent('tt:task-open', {
       detail: { projectId: current.project.id, task: task, permissions: current.permissions }
     }));
+  }
+
+  async function loadRecommendations(task) {
+    const list = $('recommendList');
+    list.replaceChildren(el('li', { class: 'muted small', text: 'Calculando…' }));
+
+    const result = await api('/api/projects/' + current.project.id + '/tasks/' + task.id + '/recommendations');
+    if (openTaskId !== task.id) return; // el usuario ya abrió otra tarea
+
+    list.replaceChildren();
+    result.recommendations.slice(0, 3).forEach((rec, index) => {
+      const isCurrent = rec.memberId === task.assigned_to;
+      const action = isCurrent
+        ? el('span', { class: 'badge', text: 'Responsable actual' })
+        : el('button', {
+          type: 'button',
+          class: index === 0 ? 'btn btn-primary btn-small' : 'btn btn-ghost btn-small',
+          text: 'Asignar',
+          'aria-label': 'Asignar a ' + rec.name
+        });
+
+      if (!isCurrent) {
+        action.addEventListener('click', async () => {
+          action.disabled = true;
+          try {
+            await api('/api/projects/' + current.project.id + '/tasks/' + task.id + '/assign', {
+              method: 'PATCH',
+              body: { memberId: rec.memberId }
+            });
+            notify('Tarea asignada a ' + rec.name + '.');
+          } catch (err) {
+            notify(err.message, true);
+          }
+          await refresh();
+        });
+      }
+
+      list.appendChild(el('li', { class: index === 0 ? 'is-best' : '' }, [
+        el('div', { class: 'recommend-info' }, [
+          el('strong', { text: (index === 0 ? '⭐ ' : '') + rec.name }),
+          el('span', { class: 'muted small', text: rec.available ? rec.reason : 'Sin disponibilidad · ' + rec.reason })
+        ]),
+        action
+      ]));
+    });
+
+    if (result.recommendations.length === 0) {
+      list.appendChild(el('li', { class: 'muted small', text: 'Agrega integrantes al proyecto para recibir recomendaciones.' }));
+    }
   }
 
   function startTaskEdit() {

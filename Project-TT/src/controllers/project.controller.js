@@ -4,6 +4,7 @@ const memberModel = require('../models/member.model');
 const userModel = require('../models/user.model');
 const historyModel = require('../models/history.model');
 const skillModel = require('../models/skill.model');
+const summaryModel = require('../models/summary.model');
 const { parseId } = require('../validators/task.validator');
 const {
   validateCreateProject,
@@ -163,6 +164,47 @@ async function getHistory(req, res) {
     return res.status(200).json({ history });
   } catch (error) {
     return serverError(res, 'consultar el historial', error);
+  }
+}
+
+function percent(part, total) {
+  return total > 0 ? Math.round((part * 100) / total) : 0;
+}
+
+// GET /api/projects/:id/summary (CU-07 y CU-08): avance del proyecto y
+// carga de trabajo y participación de cada integrante. Visible para
+// quienes participan en el proyecto.
+//   - progress: % de tareas completadas.
+//   - weightedProgress: % de la complejidad total ya completada.
+//   - workload: suma de la complejidad de las tareas abiertas del integrante.
+//   - participation: % de la complejidad completada que aportó el integrante.
+async function getSummary(req, res) {
+  try {
+    const visible = await loadVisibleProject(req, res);
+
+    if (!visible) {
+      return res;
+    }
+
+    const projectId = visible.project.id;
+    const [tasks, workloads] = await Promise.all([
+      summaryModel.countTasks(projectId),
+      summaryModel.memberWorkloads(projectId)
+    ]);
+
+    return res.status(200).json({
+      summary: {
+        tasks,
+        progress: percent(tasks.completed, tasks.total),
+        weightedProgress: percent(tasks.completedComplexity, tasks.totalComplexity),
+        members: workloads.map((member) => ({
+          ...member,
+          participation: percent(member.completedComplexity, tasks.completedComplexity)
+        }))
+      }
+    });
+  } catch (error) {
+    return serverError(res, 'calcular el avance del proyecto', error);
   }
 }
 
@@ -457,6 +499,7 @@ module.exports = {
   listProjects,
   getProject,
   getHistory,
+  getSummary,
   updateProject,
   addMember,
   updateMemberAvailability,

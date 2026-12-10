@@ -50,6 +50,10 @@ jest.mock('../src/models/task.model', () => ({
   deleteTask: jest.fn()
 }));
 jest.mock('../src/models/history.model', () => ({ register: jest.fn() }));
+jest.mock('../src/models/summary.model', () => ({
+  countTasks: jest.fn(),
+  memberWorkloads: jest.fn()
+}));
 jest.mock('../src/models/skill.model', () => ({
   findByUser: jest.fn(),
   findByUsers: jest.fn(async () => ({})),
@@ -62,6 +66,7 @@ const projectModel = require('../src/models/project.model');
 const memberModel = require('../src/models/member.model');
 const taskModel = require('../src/models/task.model');
 const skillModel = require('../src/models/skill.model');
+const summaryModel = require('../src/models/summary.model');
 const app = require('../src/server');
 const { dateFromToday } = require('./helpers/testDb');
 
@@ -535,6 +540,31 @@ describe('Tareas', () => {
     expect(gone.status).toBe(404);
     expect(failed.status).toBe(500);
     expectNoLeak(failed);
+  });
+});
+
+describe('Avance y recomendación', () => {
+  test('falla al calcular el avance responde 500 sin detalles', async () => {
+    memberModel.findByUserAndProject.mockResolvedValueOnce(null);
+    summaryModel.countTasks.mockRejectedValueOnce(dbError);
+    summaryModel.memberWorkloads.mockResolvedValueOnce([]);
+    const res = await request(app).get('/api/projects/10/summary').set(auth(USERS.leader));
+
+    expect(res.status).toBe(500);
+    expectNoLeak(res);
+  });
+
+  test('falla al calcular la recomendación responde 500 sin detalles', async () => {
+    taskModel.findByIdInProject.mockResolvedValueOnce({
+      id: 20, project_id: 10, name: 'T', description: 'D', status: 'Pendiente', assigned_to: null
+    });
+    summaryModel.memberWorkloads.mockRejectedValueOnce(dbError);
+    const res = await request(app)
+      .get('/api/projects/10/tasks/20/recommendations')
+      .set(auth(USERS.leader));
+
+    expect(res.status).toBe(500);
+    expectNoLeak(res);
   });
 });
 
