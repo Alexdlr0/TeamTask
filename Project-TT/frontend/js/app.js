@@ -443,6 +443,10 @@
         return entry.entity_type === 'Task'
           ? 'editó la tarea ' + task + changedFields(details.changes)
           : 'actualizó los datos del proyecto';
+      case 'COMMENT':
+        return 'comentó en la tarea ' + task;
+      case 'DELETE_COMMENT':
+        return 'borró un comentario' + (details.author ? ' de ' + details.author : '') + ' en la tarea ' + task;
       case 'DELETE_TASK':
         return 'borró la tarea "' + (details.name || '') + '"';
       case 'ADD_MEMBER': {

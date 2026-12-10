@@ -8,6 +8,7 @@ const pool = require('./config/database');
 const userRoutes = require('./routes/user.routes');
 const projectRoutes = require('./routes/project.routes');
 const taskRoutes = require('./routes/task.routes');
+const commentRoutes = require('./routes/comment.routes');
 const taskController = require('./controllers/task.controller');
 const { authenticateToken } = require('./middleware/auth.middleware');
 
@@ -31,6 +32,7 @@ app.use(express.json({ limit: '100kb' }));
 
 app.use('/api/users', userRoutes);
 app.get('/api/tasks/mine', authenticateToken, taskController.listMyTasks);
+app.use('/api/projects/:projectId/tasks/:taskId/comments', commentRoutes);
 app.use('/api/projects/:projectId/tasks', taskRoutes);
 app.use('/api/projects', projectRoutes);
 

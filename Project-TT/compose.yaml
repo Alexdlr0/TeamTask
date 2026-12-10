@@ -15,6 +15,7 @@ services:
       - ./db/createTasksTable.sql:/docker-entrypoint-initdb.d/03-tasks.sql:ro
       - ./db/createHistoryTable.sql:/docker-entrypoint-initdb.d/04-history.sql:ro
       - ./db/createUserSkillsTable.sql:/docker-entrypoint-initdb.d/05-user-skills.sql:ro
+      - ./db/createTaskCommentsTable.sql:/docker-entrypoint-initdb.d/06-comments.sql:ro
 
     healthcheck:
       test: [CMD-SHELL, 'mysql -h 127.0.0.1 -u"$$MYSQL_USER" -p"$$MYSQL_PASSWORD" "$$MYSQL_DATABASE" -e "SELECT 1 FROM history LIMIT 1"']
