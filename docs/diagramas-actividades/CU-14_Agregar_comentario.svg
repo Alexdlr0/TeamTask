@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1490 670" width="1490" height="670">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#123b63" stroke-width="1"/></pattern>
+    <marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker>
+    <style>
+      text{font-family:"Segoe UI",Arial,Helvetica,sans-serif}
+      .ttl{font-size:26px;font-weight:700;fill:#ffffff}
+      .ll{fill:#35d4e6}
+      .lc{fill:#0c2e52;fill-opacity:.85;stroke:#35d4e6;stroke-width:2}
+      .lt{font-size:19px;font-weight:700;fill:#06223d;text-anchor:middle}
+      .n{fill:#0b3a63;stroke:#35d4e6;stroke-width:2}
+      .t{font-size:14px;fill:#ffffff;text-anchor:middle}
+      .dt{font-size:12px;fill:#ffffff;text-anchor:middle}
+      .g{font-size:13px;fill:#9eeaf3;font-weight:600}
+      .a{fill:none;stroke:#ffffff;stroke-width:2;marker-end:url(#ah)}
+      .st{fill:#ffffff}
+      .fo{fill:none;stroke:#ffffff;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1490" height="670" fill="#0a2440"/><rect width="1490" height="670" fill="url(#grid)"/>
+  <text class="ttl" x="20" y="38">Diagrama de actividades · CU-14 Agregar comentario</text>
+  <rect x="20" y="50" width="120" height="4" fill="#35d4e6"/>
+  <g transform="translate(20,70)">
+    <rect class="lc" x="150" y="0" width="1300" height="200"/><rect class="ll" x="0" y="0" width="150" height="200"/>
+    <rect class="lc" x="150" y="200" width="1300" height="240"/><rect class="ll" x="0" y="200" width="150" height="240"/>
+    <rect class="lc" x="150" y="440" width="1300" height="140"/><rect class="ll" x="0" y="440" width="150" height="140"/>
+    <text class="lt" x="75" y="107">Integrante</text>
+    <text class="lt" x="75" y="327">Sistema</text>
+    <text class="lt" x="75" y="517">Involucrados</text>
+
+    <circle class="st" cx="190" cy="90" r="11"/>
+    <path class="a" d="M201 90H225"/>
+    <rect class="n" x="225" y="60" width="130" height="60" rx="14"/>
+    <text class="t" x="290" y="95">Abrir tarea</text>
+    <path class="a" d="M290 120V270"/>
+
+    <rect class="n" x="220" y="270" width="140" height="60" rx="14"/>
+    <text class="t"><tspan x="290" y="296">Verificar acceso</tspan><tspan x="290" y="313">a la tarea</tspan></text>
+    <path class="a" d="M360 300H386"/>
+    <polygon class="n" points="430,256 474,300 430,344 386,300"/>
+    <text class="dt"><tspan x="430" y="296">¿Tiene</tspan><tspan x="430" y="310">acceso?</tspan></text>
+    <path class="a" d="M430 344V370"/><text class="g" x="438" y="362">[No]</text>
+    <rect class="n" x="355" y="370" width="150" height="50" rx="14"/>
+    <text class="t"><tspan x="430" y="391">Mostrar acceso</tspan><tspan x="430" y="408">denegado</tspan></text>
+    <path class="a" d="M505 395H531"/>
+    <circle class="fo" cx="545" cy="395" r="13"/><circle class="st" cx="545" cy="395" r="7"/>
+
+    <path class="a" d="M474 300H600V178"/><text class="g" x="482" y="290">[Sí]</text>
+    <polygon class="n" points="600,142 618,160 600,178 582,160"/>
+    <path class="a" d="M600 142V120"/>
+    <rect class="n" x="530" y="60" width="140" height="60" rx="14"/>
+    <text class="t"><tspan x="600" y="86">Escribir</tspan><tspan x="600" y="103">comentario</tspan></text>
+    <path class="a" d="M670 90H710"/>
+    <rect class="n" x="710" y="60" width="140" height="60" rx="14"/>
+    <text class="t"><tspan x="780" y="86">Enviar</tspan><tspan x="780" y="103">comentario</tspan></text>
+    <path class="a" d="M780 120V270"/>
+
+    <rect class="n" x="710" y="270" width="140" height="60" rx="14"/>
+    <text class="t"><tspan x="780" y="296">Validar</tspan><tspan x="780" y="313">contenido</tspan></text>
+    <path class="a" d="M850 300H876"/>
+    <polygon class="n" points="920,256 964,300 920,344 876,300"/>
+    <text class="dt"><tspan x="920" y="296">¿Comentario</tspan><tspan x="920" y="310">válido?</tspan></text>
+    <path class="a" d="M920 344V400H690V160H618"/><text class="g" x="928" y="380">[No] vacío</text>
+
+    <path class="a" d="M964 300H1000"/><text class="g" x="970" y="290">[Sí]</text>
+    <rect class="n" x="1000" y="265" width="170" height="70" rx="14"/>
+    <text class="t"><tspan x="1085" y="296">Registrar comentario</tspan><tspan x="1085" y="313">con autor y fecha</tspan></text>
+    <path class="a" d="M1170 300H1200"/>
+    <rect class="n" x="1200" y="270" width="150" height="60" rx="14"/>
+    <text class="t"><tspan x="1275" y="296">Notificar a los</tspan><tspan x="1275" y="313">involucrados</tspan></text>
+    <path class="a" d="M1275 330V480"/>
+    <rect class="n" x="1200" y="480" width="150" height="60" rx="14"/>
+    <text class="t"><tspan x="1275" y="506">Recibir</tspan><tspan x="1275" y="523">notificación</tspan></text>
+    <path class="a" d="M1350 510H1396"/>
+    <circle class="fo" cx="1410" cy="510" r="13"/><circle class="st" cx="1410" cy="510" r="7"/>
+  </g>
+</svg>
