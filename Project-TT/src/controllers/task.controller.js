@@ -5,6 +5,7 @@ const {
   canTransition,
   parseId,
   validateCreateTask,
+  validateUpdateTask,
   validateStatusChange
 } = require('../validators/task.validator');
 
@@ -342,6 +343,107 @@ async function updateTaskStatus(req, res) {
   }
 }
 
+// PUT /api/projects/:projectId/tasks/:taskId: el líder edita nombre,
+// descripción, prioridad, complejidad o fecha límite.
+async function updateTask(req, res) {
+  try {
+    if (CLOSED_PROJECT_STATUSES.includes(req.project.status)) {
+      return res.status(409).json({
+        message: 'No se pueden editar tareas de un proyecto cerrado.'
+      });
+    }
+
+    const { errors, value, changes } = validateUpdateTask(
+      req.body,
+      req.project,
+      req.task
+    );
+
+    if (errors) {
+      return res.status(400).json({
+        message: 'Los datos de la tarea no son válidos.',
+        errors
+      });
+    }
+
+    if (Object.keys(changes).length === 0) {
+      return res.status(200).json({
+        message: 'La tarea no tuvo cambios.',
+        task: req.task
+      });
+    }
+
+    const task = await taskModel.withTransaction(async (db) => {
+      const updated = await taskModel.updateTask(
+        { ...value, taskId: req.task.id, projectId: req.project.id },
+        db
+      );
+
+      await historyModel.register(
+        {
+          entityType: 'Task',
+          entityId: req.task.id,
+          userId: req.user.id,
+          action: 'UPDATE',
+          details: { changes }
+        },
+        db
+      );
+
+      return updated;
+    });
+
+    return res.status(200).json({
+      message: 'Tarea actualizada correctamente.',
+      task
+    });
+  } catch (error) {
+    return serverError(res, 'actualizar la tarea', error);
+  }
+}
+
+// DELETE /api/projects/:projectId/tasks/:taskId: sólo el líder. El
+// registro se guarda a nombre del proyecto para que siga visible en su
+// historial aunque la tarea ya no exista.
+async function deleteTask(req, res) {
+  try {
+    const deleted = await taskModel.withTransaction(async (db) => {
+      const removed = await taskModel.deleteTask(
+        req.task.id,
+        req.project.id,
+        db
+      );
+
+      if (!removed) {
+        return false;
+      }
+
+      await historyModel.register(
+        {
+          entityType: 'Project',
+          entityId: req.project.id,
+          userId: req.user.id,
+          action: 'DELETE_TASK',
+          details: { taskId: req.task.id, name: req.task.name }
+        },
+        db
+      );
+
+      return true;
+    });
+
+    if (!deleted) {
+      return res.status(404).json({
+        message: 'La tarea no existe en este proyecto.'
+      });
+    }
+
+    return res.status(200).json({ message: 'Tarea eliminada correctamente.' });
+  } catch (error) {
+    return serverError(res, 'eliminar la tarea', error);
+  }
+}
+
 module.exports = {
   loadProjectAccess,
   requireProjectManager,
@@ -351,5 +453,7 @@ module.exports = {
   listMyTasks,
   getTask,
   assignTask,
-  updateTaskStatus
+  updateTaskStatus,
+  updateTask,
+  deleteTask
 };

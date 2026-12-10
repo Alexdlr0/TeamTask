@@ -23,6 +23,20 @@ router.get(
   taskController.getTask
 );
 
+router.put(
+  '/:taskId',
+  taskController.requireProjectManager,
+  taskController.loadTask,
+  taskController.updateTask
+);
+
+router.delete(
+  '/:taskId',
+  taskController.requireProjectManager,
+  taskController.loadTask,
+  taskController.deleteTask
+);
+
 router.patch(
   '/:taskId/assign',
   taskController.requireProjectManager,
