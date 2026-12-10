@@ -228,6 +228,31 @@ describe('Recomendación de responsables', () => {
     expect(res.body.recommendations).toHaveLength(3);
   });
 
+  test('la tarea evaluada no cuenta como carga de su responsable actual', async () => {
+    await assign(taskId, ids.beto);
+
+    const res = await request(app)
+      .get(`/api/projects/${ids.project}/tasks/${taskId}/recommendations`)
+      .set(auth('leader'));
+
+    expect(res.body.currentAssignee).toBe(ids.beto);
+    expect(res.body.recommendations[0]).toMatchObject({
+      memberId: ids.beto,
+      workload: 4, // sólo "Diseño"; sin contar esta tarea (3 pts)
+      openTasks: 1,
+      score: 110
+    });
+
+    // Ya completada, la tarea no suma carga y no se descuenta nada.
+    await setStatus(taskId, 'En progreso', 'beto');
+    await setStatus(taskId, 'Completada', 'beto');
+    const done = await request(app)
+      .get(`/api/projects/${ids.project}/tasks/${taskId}/recommendations`)
+      .set(auth('leader'));
+    const beto = done.body.recommendations.find((r) => r.memberId === ids.beto);
+    expect(beto).toMatchObject({ workload: 4, openTasks: 1 });
+  });
+
   test('un integrante no puede pedir recomendaciones (403)', async () => {
     const res = await request(app)
       .get(`/api/projects/${ids.project}/tasks/${taskId}/recommendations`)

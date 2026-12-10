@@ -18,10 +18,21 @@ const pool = require('../src/config/database');
 const DEMO_PASSWORD = 'TeamTask-697e4149';
 
 const USERS = [
-  { key: 'admin', name: 'Administrador Demo', email: 'admin@teamtask.local', role: 'admin' },
-  { key: 'leader', name: 'Líder Demo', email: 'lider@teamtask.local', role: 'leader' },
-  { key: 'member', name: 'Integrante Demo', email: 'integrante@teamtask.local', role: 'member' }
+  { key: 'admin', name: 'Administrador Demo', email: 'admin@teamtask.local', role: 'admin', skills: [] },
+  { key: 'leader', name: 'Líder Demo', email: 'lider@teamtask.local', role: 'leader', skills: ['Planeación', 'Presentación'] },
+  { key: 'member', name: 'Integrante Demo', email: 'integrante@teamtask.local', role: 'member', skills: ['SQL', 'Base de datos', 'Node.js'] }
 ];
+
+// Habilidades de ejemplo para que la recomendación de responsables tenga
+// datos. INSERT IGNORE: no duplica si el script se vuelve a correr.
+async function ensureSkills(userId, skills) {
+  for (const skill of skills) {
+    await pool.execute(
+      'INSERT IGNORE INTO user_skills (user_id, skill) VALUES (?, ?)',
+      [userId, skill]
+    );
+  }
+}
 
 const PROJECT_NAME = 'Proyecto de demostración';
 
@@ -129,6 +140,7 @@ async function main() {
 
   for (const user of USERS) {
     ids[user.key] = await ensureUser(user, passwordHash);
+    await ensureSkills(ids[user.key], user.skills);
   }
 
   await ensureDemoProject(ids);

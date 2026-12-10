@@ -142,6 +142,23 @@
           </form>
         </section>
 
+        <section class="panel" id="progressPanel" aria-labelledby="progressTitle">
+          <h2 id="progressTitle">Avance del proyecto</h2>
+          <div class="progress-head">
+            <span class="progress-value" id="progressValue">0%</span>
+            <span class="muted" id="progressText"></span>
+          </div>
+          <div class="progress-bar" id="progressBar" role="progressbar" aria-labelledby="progressTitle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <ul class="status-counts" id="statusCounts"></ul>
+          <p class="progress-alerts" id="progressAlerts" hidden></p>
+
+          <h3 class="subhead">Carga de trabajo</h3>
+          <p class="muted small">Carga = suma de la complejidad de las tareas abiertas. Participación = parte del trabajo completado que aportó cada quien.</p>
+          <ul class="workload-list" id="workloadList"></ul>
+        </section>
+
         <div class="grid">
           <section class="panel">
             <h2>Integrantes</h2>
@@ -230,6 +247,12 @@
               <button type="button" class="btn btn-ghost" id="cancelTaskEditBtn">Cancelar</button>
             </div>
           </form>
+
+          <div id="taskRecommend" class="recommend" hidden>
+            <h3 class="subhead">¿Quién debería hacerla?</h3>
+            <p class="muted small">Según disponibilidad, carga actual y habilidades que coinciden con la tarea.</p>
+            <ol id="recommendList" class="recommend-list"></ol>
+          </div>
 
           <div id="taskExtras" class="task-extras"></div>
         </section>

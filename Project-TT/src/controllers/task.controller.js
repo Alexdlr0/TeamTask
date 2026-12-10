@@ -457,12 +457,23 @@ async function getRecommendations(req, res) {
       members.map((member) => member.userId)
     );
 
+    // La tarea que se evalúa no cuenta como carga de su responsable actual;
+    // si no, se le penalizaría por la misma tarea.
+    const task = req.task;
+    const countsAsLoad = task.status !== 'Completada';
+
     const recommendations = recommend(
-      req.task,
-      members.map((member) => ({
-        ...member,
-        skills: skillsByUser[member.userId]
-      }))
+      task,
+      members.map((member) => {
+        const isAssignee = countsAsLoad && member.memberId === task.assigned_to;
+
+        return {
+          ...member,
+          workload: isAssignee ? member.workload - task.complexity : member.workload,
+          openTasks: isAssignee ? member.openTasks - 1 : member.openTasks,
+          skills: skillsByUser[member.userId]
+        };
+      })
     );
 
     return res.status(200).json({
