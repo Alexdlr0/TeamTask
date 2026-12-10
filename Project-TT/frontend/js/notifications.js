@@ -128,7 +128,7 @@
   let loading = null;
   function load() {
     if (loading) return loading; // evita consultas repetidas en paralelo
-    loading = api('/api/notifications')
+    loading = api('/api/notifications', { quiet: true })
       .then((data) => {
         renderCount(data.unread, data.reminders.length);
         renderReminders(data.reminders);

@@ -5,6 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="TeamTask: organiza proyectos, asigna tareas y da seguimiento al trabajo de tu equipo en un solo lugar.">
   <title>TeamTask | Gestión de proyectos y tareas en equipo</title>
+  <meta name="theme-color" content="#635BFF">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="canonical" href="https://teamtask-production-38e431b1.up.railway.app/">
+  <!-- Vista previa al compartir el enlace (WhatsApp, redes, Slack...) -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_MX">
+  <meta property="og:site_name" content="TeamTask">
+  <meta property="og:title" content="TeamTask | Gestión de proyectos y tareas en equipo">
+  <meta property="og:description" content="Organiza proyectos, asigna tareas al integrante ideal y da seguimiento al avance de tu equipo en un solo lugar.">
+  <meta property="og:url" content="https://teamtask-production-38e431b1.up.railway.app/">
+  <meta property="og:image" content="https://teamtask-production-38e431b1.up.railway.app/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Logo de TeamTask: organiza proyectos, asigna tareas y da seguimiento a tu equipo">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/landing.css">
 </head>
 <body>
@@ -28,7 +44,7 @@
         <h1>Organiza el trabajo de tu equipo y sabe <span class="accent">quién hace qué</span>.</h1>
         <p class="lead">
           Crea proyectos, invita a tu equipo, asigna tareas con prioridad y fecha límite,
-          y sigue su avance hasta completarlas. Todo con un historial de cada cambio.
+          deja que TeamTask te sugiera a quién y sigue el avance hasta completarlas. Todo con avisos y un historial de cada cambio.
         </p>
         <div class="hero-actions">
           <a href="/login.html" class="btn btn-primary btn-lg" id="heroCta">Iniciar sesión</a>
@@ -77,7 +93,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 11a3 3 0 1 0 0-6"/><path d="M21 20a6 6 0 0 0-4-5.6"/></svg>
           </div>
           <h3>Integrantes</h3>
-          <p>Agrega a tu equipo por correo e indica la disponibilidad de cada persona.</p>
+          <p>Agrega a tu equipo por correo. Cada persona registra sus habilidades y su disponibilidad.</p>
         </article>
         <article class="feature">
           <div class="icon" aria-hidden="true">
@@ -92,6 +108,34 @@
           </div>
           <h3>Historial</h3>
           <p>Cada creación, asignación y cambio de estado queda registrado con quién y cuándo.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+          </div>
+          <h3>Avance y carga</h3>
+          <p>Mira el porcentaje de avance, las tareas vencidas y cuánta carga tiene cada integrante.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7Z"/></svg>
+          </div>
+          <h3>Recomendación</h3>
+          <p>Al asignar, TeamTask sugiere a quién: según disponibilidad, carga actual y habilidades.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+          </div>
+          <h3>Notificaciones</h3>
+          <p>Avisos cuando te asignan, comentan o cambian una tarea, y recordatorios antes de cada fecha límite.</p>
+        </article>
+        <article class="feature">
+          <div class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
+          </div>
+          <h3>Comentarios y archivos</h3>
+          <p>Conversa dentro de cada tarea y adjunta PDF, imágenes o notas de hasta 2 MB.</p>
         </article>
       </div>
     </section>
@@ -126,11 +170,11 @@
         </article>
         <article class="role role-featured">
           <h3>Líder</h3>
-          <p>Crea proyectos, agrega integrantes, crea y asigna tareas.</p>
+          <p>Crea proyectos, agrega integrantes, asigna tareas con ayuda de la recomendación y sigue el avance.</p>
         </article>
         <article class="role">
           <h3>Integrante</h3>
-          <p>Ve sus proyectos y actualiza el estado de las tareas que tiene asignadas.</p>
+          <p>Ve sus proyectos, actualiza sus tareas, comenta y adjunta archivos, y recibe avisos.</p>
         </article>
       </div>
       <p class="security">

@@ -74,6 +74,9 @@ h2 { font-size: 1rem; margin: 0 0 12px; }
 .stack { display: flex; flex-direction: column; gap: 10px; }
 .row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .row > * { flex: 1 1 120px; }
+.row > .grow { flex: 3 1 200px; }
+.row > .narrow { flex: 0 1 140px; }
+.row > .btn { flex: 0 0 auto; }
 
 label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; }
 
@@ -380,4 +383,58 @@ table.tasks tr.is-open td { background: #F5F3FF; }
   .head-actions { justify-content: flex-start; }
   .form-actions .btn { flex: 1; }
   .member-list > li { flex-wrap: wrap; }
+}
+
+/* ---- Celular (pulido) ---- */
+@media (max-width: 640px) {
+  /* Encabezado en una sola línea: el nombre del usuario ya aparece en
+     "Hola, …" y el rol en el panel, así que aquí se ocultan. */
+  .topbar { padding: 10px 12px; gap: 8px; }
+  .brand { gap: 6px; min-width: 0; }
+  .brand-logo { height: 32px; }
+  .nav-home { margin-left: 4px; }
+  .session { gap: 6px; }
+  .session-user, #currentRole { display: none; }
+  .topbar .btn { padding: 6px 10px; font-size: 0.85rem; }
+
+  .layout { padding: 12px; gap: 12px; }
+  .sidebar, .content { gap: 12px; }
+  .panel { padding: 14px; }
+  .stats { gap: 10px; }
+
+  /* La tabla de tareas se vuelve una tarjeta por tarea. */
+  .table-wrap { overflow-x: visible; }
+  table.tasks thead { display: none; }
+  table.tasks, table.tasks tbody { display: block; }
+  table.tasks tr {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px;
+    padding: 12px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 12px;
+  }
+  table.tasks td { display: flex; flex-direction: column; gap: 2px; padding: 0; border: 0; min-width: 0; }
+  table.tasks td::before {
+    content: attr(data-label); color: var(--muted); font-size: 0.72rem; font-weight: 600;
+  }
+  table.tasks td[data-label="Tarea"] { grid-column: 1 / -1; }
+  table.tasks td[data-label="Tarea"]::before { display: none; }
+  table.tasks td select { width: 100%; }
+  table.tasks tr.is-open { border-color: var(--primary); }
+  table.tasks tr.is-open td { background: transparent; }
+}
+@media (max-width: 640px) {
+  table.tasks td > .badge { align-self: flex-start; }
+}
+
+/* ---- Barra de carga ---- */
+.loading-bar {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 100; overflow: hidden;
+  background: rgba(99, 91, 255, 0.15);
+}
+.loading-bar::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%;
+  background: var(--primary); border-radius: 3px; animation: loading-slide 1s ease-in-out infinite;
+}
+.loading-bar[hidden] { display: none; }
+@keyframes loading-slide { to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .loading-bar::after { animation: none; left: 0; width: 100%; opacity: 0.6; }
 }
