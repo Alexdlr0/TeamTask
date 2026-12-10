@@ -77,10 +77,29 @@ describe('createInitialAdmin', () => {
   test('si ya hay usuarios no crea nada', async () => {
     const connection = fakeConnection(3);
 
-    expect(await createInitialAdmin(VALID)).toEqual({ created: false });
+    expect(await createInitialAdmin(VALID)).toEqual({ created: false, reason: 'users' });
     expect(connection.execute).toHaveBeenCalledTimes(1);
     expect(connection.rollback).toHaveBeenCalled();
     expect(connection.release).toHaveBeenCalled();
+  });
+
+  test('con allowExisting lo crea aunque haya otros usuarios, buscando sólo su correo', async () => {
+    const connection = fakeConnection(0);
+
+    const result = await createInitialAdmin(VALID, pool, { allowExisting: true });
+
+    expect(result.created).toBe(true);
+    expect(connection.execute.mock.calls[0][0]).toContain('WHERE email = ? FOR UPDATE');
+    expect(connection.execute.mock.calls[0][1]).toEqual(['admintt@teamtask.com']);
+  });
+
+  test('con allowExisting nunca modifica una cuenta que ya existe', async () => {
+    const connection = fakeConnection(1);
+
+    expect(await createInitialAdmin(VALID, pool, { allowExisting: true }))
+      .toEqual({ created: false, reason: 'email' });
+    expect(connection.execute).toHaveBeenCalledTimes(1);
+    expect(connection.rollback).toHaveBeenCalled();
   });
 
   test('ante un error de MySQL deshace la transacción', async () => {
@@ -136,11 +155,11 @@ describe('bootstrapAdmin.run', () => {
     const log = logger();
 
     expect(await run(env, service, log)).toBe('created');
-    expect(service.createInitialAdmin).toHaveBeenCalledWith({
-      name: 'Administrador',
-      email: env.ADMIN_EMAIL,
-      password: env.ADMIN_PASSWORD
-    });
+    expect(service.createInitialAdmin).toHaveBeenCalledWith(
+      { name: 'Administrador', email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD },
+      undefined,
+      { allowExisting: false }
+    );
     expect(allOutput(log)).toContain(env.ADMIN_EMAIL);
     expect(allOutput(log)).not.toContain(env.ADMIN_PASSWORD);
   });
@@ -153,9 +172,27 @@ describe('bootstrapAdmin.run', () => {
   });
 
   test('si ya hay usuarios lo informa', async () => {
-    const service = { createInitialAdmin: jest.fn().mockResolvedValue({ created: false }) };
+    const service = { createInitialAdmin: jest.fn().mockResolvedValue({ created: false, reason: 'users' }) };
+    const log = logger();
 
-    expect(await run(env, service, logger())).toBe('exists');
+    expect(await run(env, service, log)).toBe('exists');
+    expect(allOutput(log)).toContain('ADMIN_ALLOW_EXISTING');
+  });
+
+  test('ADMIN_ALLOW_EXISTING=true se pasa al servicio; si el correo existe no lo modifica', async () => {
+    const service = { createInitialAdmin: jest.fn().mockResolvedValue({ created: false, reason: 'email' }) };
+    const log = logger();
+
+    expect(await run({ ...env, ADMIN_ALLOW_EXISTING: 'true' }, service, log)).toBe('exists');
+    expect(service.createInitialAdmin.mock.calls[0][2]).toEqual({ allowExisting: true });
+    expect(allOutput(log)).toContain('ya está registrado');
+  });
+
+  test('cualquier otro valor de ADMIN_ALLOW_EXISTING no lo activa', async () => {
+    const service = { createInitialAdmin: jest.fn().mockResolvedValue({ created: false, reason: 'users' }) };
+
+    await run({ ...env, ADMIN_ALLOW_EXISTING: 'yes' }, service, logger());
+    expect(service.createInitialAdmin.mock.calls[0][2]).toEqual({ allowExisting: false });
   });
 
   test('un error no detiene el arranque ni revela la contraseña', async () => {

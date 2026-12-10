@@ -5,9 +5,10 @@
 //   ADMIN_EMAIL     correo del administrador
 //   ADMIN_PASSWORD  contraseña inicial (mínimo 8 caracteres)
 //   ADMIN_NAME      nombre (opcional, "Administrador" por omisión)
+//   ADMIN_ALLOW_EXISTING=true  crearlo aunque ya haya otros usuarios
 //
-// Sólo actúa si la base no tiene ningún usuario; en cualquier otro caso no
-// hace nada. Nunca imprime la contraseña. Un error aquí no impide que el
+// Por omisión sólo actúa si la base no tiene ningún usuario. Nunca modifica
+// una cuenta existente ni imprime la contraseña. Un error aquí no impide que el
 // servidor arranque. Después del primer despliegue, borrar las variables.
 
 require('dotenv').config();
@@ -28,18 +29,21 @@ async function run(env = process.env, service = { createInitialAdmin }, log = co
   }
 
   try {
-    const result = await service.createInitialAdmin({
-      name: env.ADMIN_NAME || 'Administrador',
-      email,
-      password
-    });
+    const allowExisting = env.ADMIN_ALLOW_EXISTING === 'true';
+    const result = await service.createInitialAdmin(
+      { name: env.ADMIN_NAME || 'Administrador', email, password },
+      undefined,
+      { allowExisting }
+    );
 
     if (!result.created) {
-      log.log('Administrador inicial: ya hay usuarios; no se creó otro. Borra ADMIN_EMAIL y ADMIN_PASSWORD.');
+      log.log(result.reason === 'email'
+        ? 'Administrador inicial: ese correo ya está registrado; no se modificó. Borra las variables ADMIN_*.'
+        : 'Administrador inicial: ya hay usuarios; no se creó otro (ver ADMIN_ALLOW_EXISTING). Borra las variables ADMIN_*.');
       return 'exists';
     }
 
-    log.log(`Administrador inicial creado: ${result.admin.email}. Borra ADMIN_EMAIL y ADMIN_PASSWORD.`);
+    log.log(`Administrador inicial creado: ${result.admin.email}. Borra las variables ADMIN_*.`);
     return 'created';
   } catch (error) {
     log.error('Administrador inicial: no se pudo crear:', error.message);
