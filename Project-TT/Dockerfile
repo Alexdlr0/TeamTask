@@ -30,7 +30,8 @@ EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=6 \
   CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
-# Crea las tablas que falten (idempotente) y después inicia el servidor.
+# Crea las tablas que falten (idempotente), crea el primer administrador si
+# están ADMIN_EMAIL y ADMIN_PASSWORD (y no hay usuarios) e inicia el servidor.
 # Un MySQL administrado como el de Railway no ejecuta los scripts de
 # docker-entrypoint-initdb.d.
-CMD ["sh", "-c", "node scripts/initSchema.js && exec node src/server.js"]
+CMD ["sh", "-c", "node scripts/initSchema.js && node src/bootstrapAdmin.js && exec node src/server.js"]
