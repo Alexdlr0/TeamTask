@@ -1,6 +1,6 @@
 {
   "name": "project-tt",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "description": "TeamTask: gestión de proyectos y tareas en equipo (API Express + MySQL y frontend web)",
   "main": "src/server.js",
   "scripts": {
