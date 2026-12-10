@@ -31,6 +31,13 @@ router.post(
   projectController.addMember
 );
 
+// Disponibilidad: el permiso (líder o el propio integrante) se revisa
+// en el controlador.
+router.patch(
+  '/:id/members/:memberId',
+  projectController.updateMemberAvailability
+);
+
 router.delete(
   '/:id/members/:memberId',
   isAuthorizedProjectLeader,

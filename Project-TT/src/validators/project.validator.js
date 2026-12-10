@@ -5,6 +5,7 @@ const PROJECT_STATUSES = ['Activo', 'En pausa', 'Completado', 'Cancelado'];
 const MAX_NAME_LENGTH = 120;
 const MAX_DESCRIPTION_LENGTH = 5000;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const AVAILABILITY_ERROR = 'La disponibilidad debe ser un número entre 0 y 100.';
 
 function validateName(name, errors) {
   const clean = typeof name === 'string' ? name.trim() : '';
@@ -148,15 +149,10 @@ function validateAddMember(body) {
   let cleanAvailability = 100;
 
   if (availability !== undefined && availability !== null && availability !== '') {
-    const number = Number(availability);
+    const number = parseAvailability(availability);
 
-    if (
-      typeof availability === 'boolean' ||
-      !Number.isFinite(number) ||
-      number < 0 ||
-      number > 100
-    ) {
-      errors.push('La disponibilidad debe ser un número entre 0 y 100.');
+    if (number === null) {
+      errors.push(AVAILABILITY_ERROR);
     } else {
       cleanAvailability = number;
     }
@@ -175,9 +171,39 @@ function validateAddMember(body) {
   };
 }
 
+// Disponibilidad de un integrante: porcentaje de 0 a 100 (acepta
+// decimales). Devuelve el número o null si no es válido.
+function parseAvailability(availability) {
+  const number = Number(availability);
+
+  if (
+    typeof availability === 'boolean' ||
+    availability === null ||
+    availability === '' ||
+    !Number.isFinite(number) ||
+    number < 0 ||
+    number > 100
+  ) {
+    return null;
+  }
+
+  return number;
+}
+
+// Cambio de disponibilidad de un integrante (PATCH /members/:memberId).
+function validateAvailabilityChange(body) {
+  const { availability } = body || {};
+  const number = availability === undefined ? null : parseAvailability(availability);
+
+  return number === null
+    ? { errors: [AVAILABILITY_ERROR] }
+    : { value: { availability: number } };
+}
+
 module.exports = {
   PROJECT_STATUSES,
   validateCreateProject,
   validateUpdateProject,
-  validateAddMember
+  validateAddMember,
+  validateAvailabilityChange
 };
