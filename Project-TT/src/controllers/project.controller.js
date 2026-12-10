@@ -5,6 +5,7 @@ const userModel = require('../models/user.model');
 const historyModel = require('../models/history.model');
 const skillModel = require('../models/skill.model');
 const summaryModel = require('../models/summary.model');
+const notificationModel = require('../models/notification.model');
 const { parseId } = require('../validators/task.validator');
 const {
   validateCreateProject,
@@ -315,6 +316,17 @@ async function addMember(req, res) {
           userId: req.user.id,
           action: 'ADD_MEMBER',
           details: { memberId: added.id, userId: user.id }
+        },
+        db
+      );
+
+      await notificationModel.notifyUsers(
+        [user.id],
+        req.user.id,
+        {
+          type: 'MEMBER',
+          message: `${req.user.name} te agregó al proyecto "${req.project.name}".`,
+          projectId: req.project.id
         },
         db
       );

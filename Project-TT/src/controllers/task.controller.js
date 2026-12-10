@@ -3,6 +3,7 @@ const taskModel = require('../models/task.model');
 const historyModel = require('../models/history.model');
 const skillModel = require('../models/skill.model');
 const summaryModel = require('../models/summary.model');
+const notificationModel = require('../models/notification.model');
 const { recommend } = require('../services/recommendation.service');
 const {
   canTransition,
@@ -13,6 +14,24 @@ const {
 } = require('../validators/task.validator');
 
 const CLOSED_PROJECT_STATUSES = ['Completado', 'Cancelado'];
+
+// Avisa al líder del proyecto y al responsable de la tarea (sin avisarle
+// a quien hizo el cambio). Se usa en cambios de estado y comentarios.
+async function notifyTaskWatchers(req, task, { type, message }, db) {
+  const recipients = [req.project.leader_id];
+
+  if (task.assigned_to) {
+    const assignee = await taskModel.findMemberInProject(task.assigned_to, req.project.id, db);
+    if (assignee) recipients.push(assignee.user_id);
+  }
+
+  return notificationModel.notifyUsers(
+    recipients,
+    req.user.id,
+    { type, message, projectId: req.project.id, taskId: task.id },
+    db
+  );
+}
 
 function serverError(res, context, error) {
   console.error(`Error al ${context}:`, error.message);
@@ -248,6 +267,18 @@ async function assignTask(req, res) {
         db
       );
 
+      await notificationModel.notifyUsers(
+        [member.user_id],
+        req.user.id,
+        {
+          type: 'ASSIGNED',
+          message: `${req.user.name} te asignó la tarea "${task.name}".`,
+          projectId: req.project.id,
+          taskId: task.id
+        },
+        db
+      );
+
       return taskModel.findByIdInProject(task.id, req.project.id, db);
     });
 
@@ -323,6 +354,16 @@ async function updateTaskStatus(req, res) {
             to: value.status,
             ...(value.reason ? { reason: value.reason } : {})
           }
+        },
+        db
+      );
+
+      await notifyTaskWatchers(
+        req,
+        task,
+        {
+          type: 'STATUS',
+          message: `${req.user.name} cambió la tarea "${task.name}" a "${value.status}".`
         },
         db
       );
@@ -498,5 +539,6 @@ module.exports = {
   updateTaskStatus,
   updateTask,
   deleteTask,
-  getRecommendations
+  getRecommendations,
+  notifyTaskWatchers
 };

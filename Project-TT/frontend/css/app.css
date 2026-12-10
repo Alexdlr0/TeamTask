@@ -259,6 +259,39 @@ table.tasks th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
 .recommend-list > li.is-best { border-color: var(--primary); background: #F5F3FF; }
 .recommend-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
+/* ---- Notificaciones ---- */
+.notif-area { position: relative; }
+.notif-btn { position: relative; font-size: 1.1rem; padding: 6px 10px; }
+.notif-count {
+  position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 10px; background: #E5484D; color: #fff; font-size: 0.72rem; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.notif-count[hidden] { display: none; }
+.notif-panel {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; width: min(380px, calc(100vw - 24px));
+  max-height: 70vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16); padding: 12px;
+}
+.notif-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.notif-section { margin: 4px 0; font-size: 0.8rem; font-weight: 700; color: #B45309; }
+.notif-reminders { display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
+.notif-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.notif-item {
+  width: 100%; display: flex; flex-direction: column; gap: 2px; text-align: left; cursor: pointer;
+  padding: 8px 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; font: inherit; color: inherit;
+}
+.notif-item:hover, .notif-item:focus-visible { background: #F4F5FA; border-color: var(--border); }
+.notif-item.is-unread { background: #EEF0FF; }
+.notif-item.is-unread .notif-message { font-weight: 600; }
+.notif-reminder { background: #FFF8E6; }
+.notif-reminder.is-overdue { background: #FDECEC; }
+.notif-message { overflow-wrap: anywhere; }
+.notif-empty { margin: 8px 0; }
+@media (max-width: 640px) {
+  .notif-panel { position: fixed; top: 72px; left: 12px; right: 12px; width: auto; }
+}
+
 /* ---- Comentarios ---- */
 .comment-list { list-style: none; margin: 8px 0 12px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .comment { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: #FAFBFD; }

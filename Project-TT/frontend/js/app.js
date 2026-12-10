@@ -899,7 +899,12 @@
     session: session,
     $: $,
     refresh: refresh,
-    getCurrent: () => current
+    getCurrent: () => current,
+    // Abre un proyecto y, si se indica, una de sus tareas.
+    goTo: async (projectId, taskId) => {
+      await openProject(projectId);
+      if (taskId) openTask(taskId);
+    }
   });
 
   // ---- Inicio -------------------------------------------------------------

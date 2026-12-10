@@ -2,6 +2,7 @@
 const commentModel = require('../models/comment.model');
 const historyModel = require('../models/history.model');
 const taskModel = require('../models/task.model');
+const { notifyTaskWatchers } = require('./task.controller');
 const { parseId } = require('../validators/task.validator');
 const { validateComment } = require('../validators/comment.validator');
 
@@ -62,6 +63,16 @@ async function createComment(req, res) {
           userId: req.user.id,
           action: 'COMMENT',
           details: { commentId: created.id }
+        },
+        db
+      );
+
+      await notifyTaskWatchers(
+        req,
+        req.task,
+        {
+          type: 'COMMENT',
+          message: `${req.user.name} comentó en la tarea "${req.task.name}".`
         },
         db
       );
